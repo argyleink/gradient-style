@@ -40,7 +40,7 @@ describe('actionMenu', () => {
       expect(m.showPicker).toHaveBeenCalledTimes(1)
     })
 
-  it.each([['Tab', {}], ['Escape', {}], [' ', {}], ['Enter', {}], ['c', { ctrlKey: true }], ['Shift', {}]])(
+  it.each([['Tab', {}], ['Escape', {}], [' ', {}], ['Enter', {}], ['c', { ctrlKey: true }], ['f', { altKey: true }], ['Shift', {}]])(
     'leaves %s alone', (k, init) => {
       const e = key(m.select, k as string, init as KeyboardEventInit)
       expect(e.defaultPrevented).toBe(false)

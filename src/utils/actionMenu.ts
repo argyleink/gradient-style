@@ -20,6 +20,7 @@ const COMMIT_KEYS = new Set([
 export function commitsOnClosedSelect(e: KeyboardEvent): boolean {
   if (e.ctrlKey || e.metaKey) return false
   if (COMMIT_KEYS.has(e.key)) return true
+  if (e.altKey) return false // Alt+letter is an accelerator, not type-ahead
   // type-ahead: a single printable character (Space is the browser's own "open" key)
   return e.key.length === 1 && e.key !== ' '
 }
