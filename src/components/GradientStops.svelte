@@ -10,6 +10,7 @@
   import {picker_value} from '../store/colorpicker'
 
   import {copyToClipboard} from '../utils/clipboard'
+  import {actionMenu} from '../utils/actionMenu'
   import {randomNumber} from '../utils/numbers'
   import {removeStopAt, updateStops} from '../utils/stops'
   import {whatsTheGamutDamnit} from '../utils/colorspace'
@@ -370,7 +371,7 @@
           </div>
         </div>
         <button class="stop-actions" use:tooltip={{content: "Actions", offset: 15}}>
-          <select tabindex="-1" onchange={(e) => colorAction(e,i)}>
+          <select tabindex="-1" use:actionMenu onchange={(e) => colorAction(e,i)}>
             <option disabled selected>Color Stop Actions</option>
             <option><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg> Duplicate</option>
             <option><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg> Copy CSS color</option>
