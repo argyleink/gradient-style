@@ -34,8 +34,47 @@ function openPicker(select: HTMLSelectElement) {
   }
 }
 
+// Last input modality, so focus is only put back for keyboard users: a programmatic
+// focus after a mouse pick would pop the button's tooltip for no reason.
+let lastInput: 'key' | 'pointer' = 'pointer'
+const onAnyKey = () => { lastInput = 'key' }
+const onAnyPointer = () => { lastInput = 'pointer' }
+let users = 0
+
+// Re-check while rows move and outro (the stop list's out:scale keeps a removed or
+// re-keyed row, and its focus, in the DOM for ~800ms before dropping it).
+const RESTORE_EVERY = 100
+const RESTORE_FOR = 1500
+
 export function actionMenu(select: HTMLSelectElement) {
   const host = select.parentElement
+  let timer: ReturnType<typeof setInterval> | undefined
+
+  if (users++ === 0) {
+    document.addEventListener('keydown', onAnyKey, true)
+    document.addEventListener('pointerdown', onAnyPointer, true)
+  }
+
+  // Commands like Remove, Duplicate or Move down re-render or move the menu's row, which
+  // drops focus to <body>; a keyboard user would restart from the top of the page. Put
+  // focus back on this menu's button if it still exists, else the same-position sibling.
+  function onChange() {
+    if (lastInput !== 'key' || !host) return
+    const cls = host.classList[0]
+    const peers = () => cls ? [...document.getElementsByClassName(cls)].filter((el): el is HTMLElement => el.tagName === host.tagName) : []
+    const index = peers().indexOf(host)
+    const started = Date.now()
+    clearInterval(timer)
+    timer = setInterval(() => {
+      // a click since then means the user moved on: don't pull focus back
+      if (lastInput !== 'key' || Date.now() - started > RESTORE_FOR) return clearInterval(timer)
+      const active = document.activeElement
+      if (active && active !== document.body) return // still on the menu, or a dialog it opened
+      if (host.isConnected) return host.focus()
+      const live = peers()
+      if (index >= 0 && live.length) live[Math.min(index, live.length - 1)].focus()
+    }, RESTORE_EVERY)
+  }
 
   // only while the select itself has focus: an open base-select picker moves focus
   // to its options, and those keys must keep moving through the list
@@ -52,11 +91,18 @@ export function actionMenu(select: HTMLSelectElement) {
   }
 
   select.addEventListener('keydown', onKeydown)
+  select.addEventListener('change', onChange)
   host?.addEventListener('click', onHostClick)
 
   return {
     destroy() {
       select.removeEventListener('keydown', onKeydown)
+      select.removeEventListener('change', onChange)
+      // pending focus restores stay: Remove / Duplicate destroy this very menu
+      if (--users === 0) {
+        document.removeEventListener('keydown', onAnyKey, true)
+        document.removeEventListener('pointerdown', onAnyPointer, true)
+      }
       host?.removeEventListener('click', onHostClick)
     },
   }

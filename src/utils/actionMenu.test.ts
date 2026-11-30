@@ -76,3 +76,81 @@ describe('actionMenu', () => {
     expect(m.showPicker).not.toHaveBeenCalled()
   })
 })
+
+describe('actionMenu focus after a command', () => {
+  // two rows, like the layer / stop lists; a command can drop or move the focused row
+  let actions: { destroy(): void }[] = []
+  beforeEach(() => {
+    vi.useFakeTimers()
+    document.body.innerHTML = [0, 1].map(i => `
+      <div class="row"><button class="layer-actions"><select tabindex="-1">
+        <option disabled selected>Layer Actions</option><option>Remove</option>
+      </select></button></div>`).join('')
+    actions = [...document.querySelectorAll('select')].map(s => actionMenu(s))
+  })
+  afterEach(() => { actions.forEach(a => a.destroy()); vi.useRealTimers(); document.body.innerHTML = '' })
+
+  const buttons = () => [...document.querySelectorAll<HTMLButtonElement>('button.layer-actions')]
+  const pick = (via: 'key' | 'pointer', row: number, command: () => void) => {
+    const select = buttons()[row].querySelector('select')!
+    select.focus()
+    document.dispatchEvent(via === 'key' ? new KeyboardEvent('keydown', { key: 'Enter' }) : new Event('pointerdown'))
+    command()
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+  }
+
+  it('keyboard Remove: focus lands on the row now in that position, not <body>', () => {
+    const next = buttons()[1]
+    pick('key', 0, () => {})
+    document.querySelector('.row')!.remove() // the store update re-renders the list
+    vi.advanceTimersByTime(200)
+    expect(document.activeElement).toBe(next)
+  })
+
+  it('keyboard Remove of the last row: focus goes to the new last row', () => {
+    const first = buttons()[0]
+    pick('key', 1, () => {})
+    document.querySelectorAll('.row')[1].remove()
+    vi.advanceTimersByTime(200)
+    expect(document.activeElement).toBe(first)
+  })
+
+  it('keyboard Move down: the moved row keeps focus', () => {
+    const [moved] = buttons()
+    pick('key', 0, () => {})
+    document.body.append(moved.parentElement!) // keyed move blurs the select
+    vi.advanceTimersByTime(200)
+    expect(document.activeElement).toBe(moved)
+  })
+
+  it('a row that outros late is still caught', () => {
+    const next = buttons()[1]
+    pick('key', 0, () => {})
+    vi.advanceTimersByTime(800)
+    document.querySelector('.row')!.remove()
+    vi.advanceTimersByTime(200)
+    expect(document.activeElement).toBe(next)
+  })
+
+  it('mouse picks are left alone (no focus jump, no tooltip)', () => {
+    pick('pointer', 0, () => {})
+    document.querySelector('.row')!.remove()
+    vi.advanceTimersByTime(2000)
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('a command that moves focus itself (a dialog) keeps it', () => {
+    const input = document.body.appendChild(document.createElement('input'))
+    pick('key', 0, () => input.focus())
+    vi.advanceTimersByTime(2000)
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('gives up after the settle window', () => {
+    pick('key', 0, () => {})
+    vi.advanceTimersByTime(2000)
+    document.querySelector('.row')!.remove()
+    vi.advanceTimersByTime(500)
+    expect(document.activeElement).toBe(document.body)
+  })
+})
