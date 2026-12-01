@@ -1,5 +1,6 @@
 <script>
   import { tooltip } from 'svooltip'
+  import { actionMenu } from '../utils/actionMenu.ts'
   import { tick } from 'svelte'
   import { get } from 'svelte/store'
   import { flip } from 'svelte/animate'
@@ -57,7 +58,7 @@
           on:change={(e) => onTypeChange(i, e.detail)}
         />
         <button class="layer-actions" aria-label="Layer actions" use:tooltip={{content: "Layer Actions"}}>
-          <select tabindex="-1" onchange={(e)=>{ const v=e.currentTarget.value; e.currentTarget.selectedIndex=0; if(v==='Move up') moveLayerUp(i); else if(v==='Move down') moveLayerDown(i); else if(v==='Move to top') moveLayerToTop(i); else if(v==='Move to bottom') moveLayerToBottom(i); else if(v==='Toggle visibility') onToggleVisibility(i); else if(v==='Remove') onDelete(i); }}>
+          <select tabindex="-1" use:actionMenu onchange={(e)=>{ const v=e.currentTarget.value; e.currentTarget.selectedIndex=0; if(v==='Move up') moveLayerUp(i); else if(v==='Move down') moveLayerDown(i); else if(v==='Move to top') moveLayerToTop(i); else if(v==='Move to bottom') moveLayerToBottom(i); else if(v==='Toggle visibility') onToggleVisibility(i); else if(v==='Remove') onDelete(i); }}>
             <option disabled selected>Layer Actions</option>
             <option><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6l-6 6l1.41 1.41z"/></svg> Move up</option>
             <option><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6l-6-6l1.41-1.41z"/></svg> Move down</option>

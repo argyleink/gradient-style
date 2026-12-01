@@ -425,6 +425,7 @@ import GradientImportDialog from './GradientImportDialog.svelte'
   }
 
   import { copyToClipboard } from '../utils/clipboard.ts'
+  import { actionMenu } from '../utils/actionMenu.ts'
   import { layers as layersStore, active_layer_index as activeLayerIndex, defaultLayer, selectLayer as selectLayerFn } from '../store/layers.ts'
 
   function globalAction(event) {
@@ -587,7 +588,7 @@ let user_gradient = $derived(gensyntax[$gradient_type](
       <div class="menu-bar">
         <UndoRedo />
         <button class="global-actions">
-          <select tabindex="-1" onchange={globalAction}>
+          <select tabindex="-1" use:actionMenu onchange={globalAction}>
             <option disabled selected>Global Actions</option>
             <option><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg> Start new</option>
             <option><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83l1.41 1.41L19 6.41V10h2V3h-7z"/></svg> Import gradient</option>
