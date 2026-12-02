@@ -23,6 +23,7 @@
   import {isCylindricalSpace} from '../utils/colorspace.ts'
   import {updateStops, reverseStops} from '../utils/stops.ts'
   import {randomNumber} from '../utils/numbers.ts'
+  import {randomGradient} from '../utils/randomGradient.ts'
   import {withGrain, normalizeGrain} from '../utils/grain.ts'
 
   import GradientStops from './GradientStops.svelte'
@@ -428,6 +429,13 @@ import GradientImportDialog from './GradientImportDialog.svelte'
   import { actionMenu } from '../utils/actionMenu.ts'
   import { layers as layersStore, active_layer_index as activeLayerIndex, defaultLayer, selectLayer as selectLayerFn } from '../store/layers.ts'
 
+  // New random gradient (#52): replaces every layer with one rolled layer, one undo step like Start new
+  function randomize() {
+    layersStore.set([randomGradient()])
+    activeLayerIndex.set(0)
+    selectLayerFn(0)
+  }
+
   function globalAction(event) {
     switch (event.target.value) {
       case 'Start new':
@@ -587,6 +595,12 @@ let user_gradient = $derived(gensyntax[$gradient_type](
     <section class="controls">
       <div class="menu-bar">
         <UndoRedo />
+        <button class="randomize" onclick={randomize} use:tooltip={{content: 'New random gradient'}}>
+          <span class="sr-only">New random gradient</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path fill="currentColor" d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 2v14h14V5H5Zm2.5 1a1.5 1.5 0 1 1 0 3a1.5 1.5 0 0 1 0-3Zm9 0a1.5 1.5 0 1 1 0 3a1.5 1.5 0 0 1 0-3ZM12 10.5a1.5 1.5 0 1 1 0 3a1.5 1.5 0 0 1 0-3ZM7.5 15a1.5 1.5 0 1 1 0 3a1.5 1.5 0 0 1 0-3Zm9 0a1.5 1.5 0 1 1 0 3a1.5 1.5 0 0 1 0-3Z"/>
+          </svg>
+        </button>
         <button class="global-actions">
           <select tabindex="-1" use:actionMenu onchange={globalAction}>
             <option disabled selected>Global Actions</option>
@@ -1260,6 +1274,39 @@ let user_gradient = $derived(gensyntax[$gradient_type](
     width: 32px;
     height: auto;
     aspect-ratio: 1;
+  }
+
+  .randomize {
+    inline-size: var(--size-7);
+    aspect-ratio: 1;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-round);
+    display: grid;
+    place-items: center;
+    color: var(--text-2);
+    box-shadow: 0 0 0 var(--_highlight-size) var(--_highlight);
+
+    --_bg: transparent;
+  }
+
+  .randomize > svg {
+    inline-size: var(--size-5);
+    block-size: var(--size-5);
+  }
+
+  .randomize:is(:hover, :focus-visible) {
+    color: var(--text-1);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .randomize > svg {
+      transition: transform .3s var(--ease-spring-3, var(--ease-3));
+    }
+
+    .randomize:active > svg {
+      transform: rotate(90deg) scale(.85);
+    }
   }
 
   .global-actions {
