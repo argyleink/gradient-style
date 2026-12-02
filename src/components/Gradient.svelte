@@ -1,5 +1,5 @@
 <script>
-  import { onMount, onDestroy } from 'svelte'
+  import { onMount, onDestroy, tick } from 'svelte'
   import { replaceState } from '$app/navigation'
 
   import Color from 'colorjs.io'
@@ -23,6 +23,7 @@
   import {isCylindricalSpace} from '../utils/colorspace.ts'
   import {updateStops, reverseStops} from '../utils/stops.ts'
   import {randomNumber} from '../utils/numbers.ts'
+  import {focusNewestStopColor} from '../utils/focusStop.ts'
   import {withGrain, normalizeGrain} from '../utils/grain.ts'
 
   import GradientStops from './GradientStops.svelte'
@@ -407,13 +408,17 @@ import GradientImportDialog from './GradientImportDialog.svelte'
     }
   }
 
-  function addStop() {
+  async function addStop() {
     const newList = [
       ...$gradient_stops,
       {kind: 'hint', percentage: null},
       {kind: 'stop', color: `oklch(80% 0.3 ${randomNumber(0,360)})`, position1: null, position2: null},
     ]
     $gradient_stops = updateStops(newList)
+
+    // land in the new color's text field, selected, ready for a paste or typed color (#51)
+    await tick()
+    focusNewestStopColor(document.querySelector('.gradient-stops') ?? document)
   }
 
   function showCodePane() {
@@ -966,7 +971,8 @@ let user_gradient = $derived(gensyntax[$gradient_type](
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
     text-align: end;
-    max-inline-size: 2em;
+    /* room for a decimal: a 4th stop puts auto hints at 16.5% / 49.5%, which 2em clipped to "16." */
+    max-inline-size: 4.5ch;
     padding-block: 0;
     padding-inline-end: .25ch;
     padding-inline-start: 0;
