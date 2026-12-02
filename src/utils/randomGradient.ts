@@ -1,5 +1,6 @@
 import { updateStops } from './stops'
 import { buildGradientStrings } from './gradientString'
+import { isCylindricalSpace } from './colorspace'
 import type { GradientLayer } from '../store/layers'
 
 // "New random gradient" (#52): a fresh, good-looking single layer. Colors come from a hue
@@ -23,7 +24,7 @@ const int = (rng: Rng, min: number, max: number) => Math.floor(rng() * (max - mi
 const pick = <T>(rng: Rng, list: T[]): T => list[Math.floor(rng() * list.length) % list.length]
 const round = (n: number, places = 2) => Number(n.toFixed(places))
 
-export function randomGradient(rng: Rng = Math.random, id = `layer-${Date.now()}-${Math.random().toString(36).slice(2)}`): GradientLayer {
+export function randomGradient(rng: Rng = Math.random, id: string = crypto.randomUUID()): GradientLayer {
   const roll = rng()
   const type = roll < 0.5 ? 'linear' : roll < 0.75 ? 'radial' : 'conic'
 
@@ -52,8 +53,7 @@ export function randomGradient(rng: Rng = Math.random, id = `layer-${Date.now()}
   })
 
   const space = pick(rng, SPACES)
-  const cylindrical = ['oklch', 'lch', 'hsl', 'hwb'].includes(space)
-  const interpolation = cylindrical && rng() < 0.2 ? 'longer' : 'shorter'
+  const interpolation = isCylindricalSpace(space) && rng() < 0.2 ? 'longer' : 'shorter'
 
   const positioned = rng() < 0.5
   const pos = positioned ? { x: int(rng, 10, 90), y: int(rng, 10, 90) } : { x: null, y: null }
