@@ -16,7 +16,7 @@ const SCHEMES: Record<string, number[]> = {
   split: [0, 150, 210, 30],
 }
 
-const SPACES = ['oklch', 'oklab', 'oklch', 'lch', 'display-p3', 'srgb-linear']
+const SPACES = ['oklch', 'oklab', 'oklch', 'oklab', 'lch', 'display-p3']
 const NAMED_POSITIONS = ['center', 'top', 'bottom', 'left', 'right', 'top left', 'top right', 'bottom left', 'bottom right']
 
 const int = (rng: Rng, min: number, max: number) => Math.floor(rng() * (max - min + 1)) + min
