@@ -971,7 +971,8 @@ let user_gradient = $derived(gensyntax[$gradient_type](
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
     text-align: end;
-    max-inline-size: 2em;
+    /* room for a decimal: a 4th stop puts auto hints at 16.5% / 49.5%, which 2em clipped to "16." */
+    max-inline-size: 4.5ch;
     padding-block: 0;
     padding-inline-end: .25ch;
     padding-inline-start: 0;
