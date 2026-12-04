@@ -280,8 +280,22 @@
 
           const localDeg = normalizeDeg(deg - offset)
           // Map degrees to percent [0,100]
-          // Alt/Option held: keep tenths of a percent (#84)
-          const percent = Math.max(0, Math.min(100, snapPercent((localDeg / 360) * 100, isFine(e))))
+          const raw = (localDeg / 360) * 100
+          let percent
+          if (isFine(e)) {
+            // Alt/Option held: follow the pointer at 1/10 speed and keep tenths (#84);
+            // the angle under the pointer is absolute, so accumulate its delta instead
+            let d = dragulaState.fineRaw == null ? 0 : raw - dragulaState.fineRaw
+            if (d > 50) d -= 100
+            if (d < -50) d += 100
+            dragulaState.fineRaw = raw
+            dragulaState.fineValue = Math.max(0, Math.min(100, (dragulaState.fineValue ?? dragulaState.angle ?? raw) + d * FINE_DRAG_SCALE))
+            percent = snapPercent(dragulaState.fineValue, true)
+          } else {
+            dragulaState.fineRaw = null
+            dragulaState.fineValue = null
+            percent = Math.max(0, Math.min(100, Math.round(raw)))
+          }
 
           // Track for UI feedback/tooltips
           dragulaState.angle = percent
@@ -412,6 +426,8 @@
         const root = node.closest('.conic-overlay')
         dragulaState.visualOffsetDeg = computeVisualOffsetDeg(root) 
       } catch {}
+      dragulaState.fineRaw = null
+      dragulaState.fineValue = null
       if (s.kind === 'hint')
         dragulaState.angle = startPercent(s.percentage)
       else if (s.kind === 'stop')

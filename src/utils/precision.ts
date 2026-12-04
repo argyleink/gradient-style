@@ -18,11 +18,12 @@ export function snapPercent(value: number, fine = false): number {
   return fine ? Math.round(n * 10) / 10 : Math.round(n)
 }
 
-// keyboard nudge: keeps an existing decimal (16.5 -> 17.5) in normal mode,
-// steps by 0.1 in fine mode
-export function nudgePercent(value: number | string | null | undefined, dir: 1 | -1, fine = false): number {
+// keyboard nudge: 1% keeping any decimals (16.55 -> 17.55), or 0.1% in fine mode;
+// rounded to 4 places only to drop float noise. Lengths (10px, 2em) are left alone.
+export function nudgePercent<T>(value: T, dir: 1 | -1, fine = false): number | T {
+  if (typeof value === 'string' && /[a-z]/i.test(value)) return value
   const n = parseFloat(String(value ?? 0)) || 0
-  return Math.round((n + dir * (fine ? FINE_STEP : 1)) * 10) / 10
+  return Math.round((n + dir * (fine ? FINE_STEP : 1)) * 1e4) / 1e4
 }
 
 // start value of a drag: keep decimals so grabbing a 16.5% hint doesn't jump to 16

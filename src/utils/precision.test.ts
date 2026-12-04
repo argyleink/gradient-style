@@ -24,6 +24,9 @@ describe('fine stop/hint positions (#84)', () => {
     expect(String(v)).toBe('0.3')
     expect(nudgePercent('42', -1, true)).toBe(41.9)
     expect(nudgePercent(null, 1)).toBe(1)
+    expect(nudgePercent(33.333, 1)).toBe(34.333)
+    expect(nudgePercent(16.55, 1, true)).toBe(16.65)
+    expect(nudgePercent('10px', 1)).toBe('10px')
   })
 
   it('starts a drag from the exact position, not a truncated one', () => {
