@@ -10,7 +10,8 @@
   import {degToRad, radToDeg} from '../utils/radial.ts'
   import {contrast_color_prefer_white} from '../utils/color.ts'
   import {randomNumber} from '../utils/numbers.ts'
-  import {isFine, snapPercent, nudgePercent, startPercent, FINE_DRAG_SCALE} from '../utils/precision.ts'
+  import {tick} from 'svelte'
+  import {isFine, snapPercent, nudgePercent, startPercent, FINE_DRAG_SCALE, keepFocusAfterMerge} from '../utils/precision.ts'
 
   /**
    * @typedef {Object} Props
@@ -483,6 +484,13 @@
       stop[prop] = nudgePercent(stop[prop] ?? stop.auto, dir, fine)
 
       $gradient_stops = $gradient_stops
+
+      // nudged the far end onto the near one: the span merges and this handle unmounts
+      if (prop === 'position2' && Number(stop.position1) === Number(stop.position2)) {
+        const handle = e.currentTarget
+        const survivor = handle?.previousElementSibling
+        tick().then(() => keepFocusAfterMerge(handle, survivor))
+      }
     }
     else if (['Backspace','Delete'].includes(e.key)) {
       e.preventDefault()

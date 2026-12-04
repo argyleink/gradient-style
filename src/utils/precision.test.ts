@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isFine, snapPercent, nudgePercent, startPercent, FINE_DRAG_SCALE } from './precision'
+import { isFine, snapPercent, nudgePercent, startPercent, FINE_DRAG_SCALE, keepFocusAfterMerge } from './precision'
 
 describe('fine stop/hint positions (#84)', () => {
   it('Alt/Option is the fine modifier', () => {
@@ -37,5 +37,25 @@ describe('fine stop/hint positions (#84)', () => {
 
   it('slows fine drags 10x', () => {
     expect(FINE_DRAG_SCALE).toBe(0.1)
+  })
+
+  it('hands focus to the surviving handle when a nudge merges a span', () => {
+    document.body.innerHTML = '<div id="p1" tabindex="0"></div><div id="p2" tabindex="0"></div>'
+    const p1 = document.getElementById('p1')!, p2 = document.getElementById('p2')!
+    p2.focus()
+    expect(keepFocusAfterMerge(p2, p1)).toBe(false) // still mounted: leave focus alone
+    p2.remove()
+    expect(document.activeElement).toBe(document.body)
+    expect(keepFocusAfterMerge(p2, p1)).toBe(true)
+    expect(document.activeElement).toBe(p1)
+  })
+
+  it('does not steal focus the user already moved elsewhere', () => {
+    document.body.innerHTML = '<div id="p1" tabindex="0"></div><div id="p2" tabindex="0"></div><input id="other">'
+    const p1 = document.getElementById('p1')!, p2 = document.getElementById('p2')!
+    p2.remove()
+    ;(document.getElementById('other') as HTMLInputElement).focus()
+    expect(keepFocusAfterMerge(p2, p1)).toBe(false)
+    expect(keepFocusAfterMerge(p2, null)).toBe(false)
   })
 })

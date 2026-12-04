@@ -31,3 +31,14 @@ export function startPercent(value: number | string | null | undefined): number 
   const n = parseFloat(String(value ?? 0))
   return Number.isFinite(n) ? n : 0
 }
+
+// Nudging a span's far handle onto its near one merges the stop, which unmounts the
+// focused handle and drops keyboard focus to <body>. Hand focus to the surviving handle.
+export function keepFocusAfterMerge(handle: Element | null, survivor: Element | null): boolean {
+  if (!handle || handle.isConnected) return false
+  if (!(survivor instanceof HTMLElement) || !survivor.isConnected) return false
+  const active = document.activeElement
+  if (active && active !== document.body && active.isConnected) return false
+  survivor.focus({ preventScroll: true })
+  return true
+}
