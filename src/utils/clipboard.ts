@@ -49,7 +49,12 @@ function hidePopover(el: HTMLElement) {
 }
 
 // The one path that never needs a permission: the user's own copy shortcut on selected text.
+let openFallback: HTMLDialogElement | undefined
+
 function offerManualCopy(text: string) {
+  // One dialog at a time: a second blocked copy replaces the first instead of stacking modals.
+  openFallback?.close()
+  const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
   const dialog = document.createElement('dialog')
   dialog.className = 'copy-fallback'
   dialog.setAttribute('aria-labelledby', 'copy-fallback-title')
@@ -62,7 +67,7 @@ function offerManualCopy(text: string) {
 
   const hint = document.createElement('p')
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
-  const touch = matchMedia?.('(pointer: coarse)').matches
+  const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
   hint.textContent = touch
     ? "It's selected below, tap and hold it, then choose Copy."
     : `It's selected below, press ${mac ? '⌘C' : 'Ctrl+C'} to copy it.`
@@ -90,8 +95,14 @@ function offerManualCopy(text: string) {
       dialog.close()
       announce('Copied')
     })
-  })
-  dialog.addEventListener('close', () => dialog.remove())
+  }, { once: true })
+  dialog.addEventListener('close', () => {
+    dialog.remove()
+    if (openFallback === dialog) openFallback = undefined
+    // The trigger is often a native <select> that re-rendered; only refocus it if it's still there.
+    if (returnFocus?.isConnected) returnFocus.focus()
+  }, { once: true })
+  openFallback = dialog
 
   dialog.showModal()
   field.focus()
@@ -102,8 +113,9 @@ function offerManualCopy(text: string) {
 export async function copyToClipboard(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text)
-  } catch {
+  } catch (error) {
     // NotAllowedError (no user activation / permission), or no async clipboard at all
+    console.warn('Clipboard write failed, offering manual copy:', error)
     offerManualCopy(text)
     return false
   }

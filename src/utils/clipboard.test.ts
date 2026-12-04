@@ -51,4 +51,18 @@ describe('copyToClipboard', () => {
     expect(document.querySelector('dialog.copy-fallback')).toBeNull()
     expect(document.querySelector('[role="status"]')?.textContent).toBe('Copied')
   })
+
+  it('keeps one fallback dialog and hands focus back to the trigger on close', async () => {
+    stubClipboard(() => Promise.reject(new DOMException('no', 'NotAllowedError')))
+    const trigger = document.createElement('button')
+    document.body.append(trigger)
+    trigger.focus()
+    await copyToClipboard('first')
+    await copyToClipboard('second')
+    const dialogs = document.querySelectorAll('dialog.copy-fallback')
+    expect(dialogs).toHaveLength(1)
+    expect((dialogs[0].querySelector('textarea') as HTMLTextAreaElement).value).toBe('second')
+    ;(dialogs[0] as HTMLDialogElement).close()
+    expect(document.activeElement).toBe(trigger)
+  })
 })
