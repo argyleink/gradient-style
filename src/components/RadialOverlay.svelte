@@ -10,6 +10,7 @@
   import {contrast_color_prefer_white} from '../utils/color.ts'
   import {updateStops, removeStop} from '../utils/stops.ts'
   import {randomNumber} from '../utils/numbers.ts'
+  import {isFine, snapPercent, nudgePercent, startPercent, FINE_DRAG_SCALE} from '../utils/precision.ts'
   import {visibleEllipsePath} from '../utils/ellipse.ts'
 
   /**
@@ -253,7 +254,8 @@
       if (dragulaState.moving && dragulaState.stopIndex != null) {
         try { node.setPointerCapture(e.pointerId) } catch {}
         let apercent = (size.w / 2) / 100
-        dragulaState.left += (e.movementX || e.movementY * -1) / apercent
+        // Alt/Option held: slow the drag down 10x and keep tenths (#84)
+        dragulaState.left += (e.movementX || e.movementY * -1) / apercent * (isFine(e) ? FINE_DRAG_SCALE : 1)
 
           // Pull-away removal disabled
           const lineEl = node.querySelector('.line')
@@ -303,15 +305,16 @@
         const targetStop = $gradient_stops?.[idx]
         if (targetStop) {
           if (targetStop.kind === 'stop') {
+            const pos = snapPercent(dragulaState.left, isFine(e))
             if (targetStop.position1 === targetStop.position2)
-              targetStop.position2 = Math.round(dragulaState.left)
+              targetStop.position2 = pos
 
             if (dragulaState.target?.dataset.position === "1")
-              targetStop.position1 = Math.round(dragulaState.left)
+              targetStop.position1 = pos
             else
-              targetStop.position2 = Math.round(dragulaState.left)
+              targetStop.position2 = pos
           } else {
-            targetStop.percentage = Math.round(dragulaState.left)
+            targetStop.percentage = snapPercent(dragulaState.left, isFine(e))
           }
           $gradient_stops = [...$gradient_stops]
         }
@@ -378,9 +381,9 @@
       const s = $gradient_stops?.[dragulaState.stopIndex]
       if (!s) return
       if (s.kind === 'hint')
-        dragulaState.left = parseInt(s.percentage)
+        dragulaState.left = startPercent(s.percentage)
       else if (s.kind === 'stop')
-        dragulaState.left = parseInt(node.dataset.position === "1"
+        dragulaState.left = startPercent(node.dataset.position === "1"
           ? s.position1
           : s.position2)
     }
@@ -472,16 +475,12 @@
     if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
       e.preventDefault()
 
-      if (['ArrowLeft','ArrowDown'].includes(e.key)) {
-        if (stop.hasOwnProperty('position1') && stop.position1 === stop.position2)
-          stop.position2 -= 1
-        stop[prop] -= 1
-      }
-      else {
-        if (stop.hasOwnProperty('position1') && stop.position1 === stop.position2)
-          stop.position2 += 1
-        stop[prop] += 1
-      }
+      // Alt/Option + arrow nudges by 0.1% (#84)
+      const dir = ['ArrowLeft','ArrowDown'].includes(e.key) ? -1 : 1
+      const fine = isFine(e)
+      if (prop === 'position1' && Number(stop.position1) === Number(stop.position2))
+        stop.position2 = nudgePercent(stop.position2, dir, fine)
+      stop[prop] = nudgePercent(stop[prop] ?? stop.auto, dir, fine)
 
       $gradient_stops = $gradient_stops
     }

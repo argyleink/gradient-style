@@ -1,0 +1,38 @@
+import { describe, it, expect } from 'vitest'
+import { isFine, snapPercent, nudgePercent, startPercent, FINE_DRAG_SCALE } from './precision'
+
+describe('fine stop/hint positions (#84)', () => {
+  it('Alt/Option is the fine modifier', () => {
+    expect(isFine({ altKey: true })).toBe(true)
+    expect(isFine({ altKey: false })).toBe(false)
+    expect(isFine(null)).toBe(false)
+  })
+
+  it('snaps to whole percents normally and to tenths in fine mode', () => {
+    expect(snapPercent(33.46)).toBe(33)
+    expect(snapPercent(33.46, true)).toBe(33.5)
+    expect(snapPercent(0.1 + 0.2, true)).toBe(0.3)
+    expect(String(snapPercent(29.999999999, true))).toBe('30')
+  })
+
+  it('nudges by 1 (keeping decimals) or 0.1 without float noise', () => {
+    expect(nudgePercent(16.5, 1)).toBe(17.5)
+    expect(nudgePercent(16.5, -1)).toBe(15.5)
+    expect(nudgePercent(20, 1, true)).toBe(20.1)
+    let v = 0
+    for (let i = 0; i < 3; i++) v = nudgePercent(v, 1, true)
+    expect(String(v)).toBe('0.3')
+    expect(nudgePercent('42', -1, true)).toBe(41.9)
+    expect(nudgePercent(null, 1)).toBe(1)
+  })
+
+  it('starts a drag from the exact position, not a truncated one', () => {
+    expect(startPercent(16.5)).toBe(16.5)
+    expect(startPercent('33.3')).toBe(33.3)
+    expect(startPercent(null)).toBe(0)
+  })
+
+  it('slows fine drags 10x', () => {
+    expect(FINE_DRAG_SCALE).toBe(0.1)
+  })
+})

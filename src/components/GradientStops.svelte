@@ -17,6 +17,7 @@
 
   import RangeSlider from './RangeSlider.svelte'
   import Hint from './Hint.svelte'
+  import {isFine, nudgePercent} from '../utils/precision.ts'
 
   type GradientStop = any
 
@@ -313,6 +314,20 @@
       slidingPending = false
     }
   }
+
+  // ArrowUp/Down step a position by 1% (keeping decimals), Alt/Option + arrow by 0.1% (#84).
+  // Handled here, not natively: Firefox snaps 16.5 -> 17 and only moves one half of a single-position stop
+  function fineNudge(e, stop, prop) {
+    if (!['ArrowUp','ArrowDown'].includes(e.key)) return
+    e.preventDefault()
+    const fine = isFine(e)
+    const dir = e.key === 'ArrowDown' ? -1 : 1
+    // a single-position stop stays single (same as the plain arrows)
+    if (prop === 'position1' && Number(stop.position1) === Number(stop.position2))
+      stop.position2 = nudgePercent(stop.position2, dir, fine)
+    stop[prop] = nudgePercent(stop[prop] ?? stop.auto, dir, fine)
+    $gradient_stops = $gradient_stops
+  }
 </script>
 
 <section class="gradient-stops">
@@ -357,14 +372,14 @@
             <div class="color-position slider-set">
               <RangeSlider bind:value={stop.position1} style="--accent-color: {stop.position1 === null ? 'var(--track-color)' : stop.color};"/>
               <div class="input-suffix">
-                <input type="number" bind:value={stop.position1} class="slider-percentage">
+                <input type="number" step="any" bind:value={stop.position1} onkeydown={(e) => fineNudge(e, stop, 'position1')} class="slider-percentage">
                 <sup>%</sup>
               </div>
             </div>
             <div class="color-position slider-set">
               <RangeSlider bind:value={stop.position2} style="--accent-color: {stop.position1 === stop.position2 ? 'var(--track-color)' : stop.color};"/>
               <div class="input-suffix">
-                <input type="number" bind:value={stop.position2} class="slider-percentage">
+                <input type="number" step="any" bind:value={stop.position2} onkeydown={(e) => fineNudge(e, stop, 'position2')} class="slider-percentage">
                 <sup>%</sup>
               </div>
             </div>
@@ -403,7 +418,7 @@
           <RangeSlider bind:value={stop.percentage}
             style="--accent-color: {stop.percentage == stop.auto ? 'var(--track-color)' : 'var(--link)'}"/>
           <div class="input-suffix">
-            <input type="number" placeholder={stop.auto} bind:value={stop.percentage} class="slider-percentage">
+            <input type="number" step="any" placeholder={stop.auto} bind:value={stop.percentage} onkeydown={(e) => fineNudge(e, stop, 'percentage')} class="slider-percentage">
             <sup>%</sup>
           </div>
         </div>

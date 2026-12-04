@@ -11,6 +11,7 @@
   import {degToRad, radToDeg} from '../utils/radial.ts'
   import {contrast_color_prefer_white} from '../utils/color.ts'
   import {randomNumber} from '../utils/numbers.ts'
+  import {isFine, snapPercent, nudgePercent, startPercent, FINE_DRAG_SCALE} from '../utils/precision.ts'
 
   /**
    * @typedef {Object} Props
@@ -279,7 +280,8 @@
 
           const localDeg = normalizeDeg(deg - offset)
           // Map degrees to percent [0,100]
-          const percent = Math.max(0, Math.min(100, Math.round((localDeg / 360) * 100)))
+          // Alt/Option held: keep tenths of a percent (#84)
+          const percent = Math.max(0, Math.min(100, snapPercent((localDeg / 360) * 100, isFine(e))))
 
           // Track for UI feedback/tooltips
           dragulaState.angle = percent
@@ -411,9 +413,9 @@
         dragulaState.visualOffsetDeg = computeVisualOffsetDeg(root) 
       } catch {}
       if (s.kind === 'hint')
-        dragulaState.angle = parseInt(s.percentage)
+        dragulaState.angle = startPercent(s.percentage)
       else if (s.kind === 'stop')
-        dragulaState.angle = parseInt(node.dataset.position === "1" 
+        dragulaState.angle = startPercent(node.dataset.position === "1" 
           ? s.position1 
           : s.position2) 
     }
@@ -454,16 +456,12 @@
     if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
       e.preventDefault()
 
-      if (['ArrowLeft','ArrowDown'].includes(e.key)) {
-        if (stop.hasOwnProperty('position1') && stop.position1 === stop.position2)
-          stop.position2 -= 1
-        stop[prop] -= 1
-      }
-      else {
-        if (stop.hasOwnProperty('position1') && stop.position1 === stop.position2)
-          stop.position2 += 1
-        stop[prop] += 1
-      }
+      // Alt/Option + arrow nudges by 0.1% (#84)
+      const dir = ['ArrowLeft','ArrowDown'].includes(e.key) ? -1 : 1
+      const fine = isFine(e)
+      if (prop === 'position1' && Number(stop.position1) === Number(stop.position2))
+        stop.position2 = nudgePercent(stop.position2, dir, fine)
+      stop[prop] = nudgePercent(stop[prop] ?? stop.auto, dir, fine)
 
       $gradient_stops = $gradient_stops
     }
@@ -602,7 +600,7 @@
   <div class="invisible-ring" onclick={addStop} onmousemove={onRingMove} onmouseenter={onRingEnter} onmouseleave={onRingLeave}></div>
   <div class="stops" style="rotate: -90deg; translate: 0px -12px">
     {#if showGhost && ghostPercent !== null}
-      <div class="ghost-stop-wrap" style="transform: rotateZ({(360 * (parseInt(ghostPercent) / 100))}deg) translate(0, 59px)">
+      <div class="ghost-stop-wrap" style="transform: rotateZ({(360 * (parseFloat(ghostPercent) / 100))}deg) translate(0, 59px)">
         <div class="ghost-stop"></div>
       </div>
     {/if}
@@ -612,7 +610,7 @@
           tabindex="0"
           use:tooltip={{content: `${stop.position1}%`}}
           class="stop-wrap" 
-          style="transform: rotateZ({(360 * (parseInt(stop.position1) / 100))}deg) translate(0, 59px)"
+          style="transform: rotateZ({(360 * (parseFloat(stop.position1) / 100))}deg) translate(0, 59px)"
           onmouseleave={mouseOut} 
           onkeydown={(e)=>handleKeypress(e,stop,'position1')}
           ondblclick={()=>deleteStop(stop)}
@@ -626,7 +624,7 @@
             tabindex="0"
             use:tooltip={{content: `${stop.position2}%`}}
             class="stop-wrap" 
-            style="transform: rotateZ({(360 * (parseInt(stop.position2) / 100))}deg) translate(0, 59px)"
+            style="transform: rotateZ({(360 * (parseFloat(stop.position2) / 100))}deg) translate(0, 59px)"
             onmouseleave={mouseOut} 
             onkeydown={(e)=>handleKeypress(e,stop,'position2')}
             ondblclick={()=>relinkStop(stop)}
@@ -644,7 +642,7 @@
           use:tooltip={{content: stop.percentage != null ? `${stop.percentage}%` : ''}}
           data-stop-index={i} 
           style="
-            transform: rotateZ({(360 * (parseInt(stop.percentage) / 100))}deg) translate(0, 85px);
+            transform: rotateZ({(360 * (parseFloat(stop.percentage) / 100))}deg) translate(0, 85px);
             visibility: {stop.percentage == stop.auto ? 'hidden' : 'inherit'}
           " 
           onmouseleave={mouseOut}
