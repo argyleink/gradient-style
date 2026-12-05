@@ -561,7 +561,7 @@ let user_gradient = $derived(gensyntax[$gradient_type](
           <label class="text-switch" class:on={preview_text}>
             <span class="sr-only">Preview the gradient on text</span>
             <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24"><path fill="currentColor" d="M8.5 19V7.5H4.75q-.525 0-.888-.363T3.5 6.25q0-.525.363-.888T4.75 5h9.5q.525 0 .888.363t.362.887q0 .525-.363.888t-.887.362H11.5V19q0 .625-.437 1.063T10 20.5q-.625 0-1.062-.437T8.5 19Zm7 0v-5.5h-1.25q-.525 0-.888-.363T13 12.25q0-.525.363-.888T14.25 11h5.5q.525 0 .888.363t.362.887q0 .525-.363.888t-.887.362H18.5V19q0 .625-.437 1.063T17 20.5q-.625 0-1.062-.437T15.5 19Z"/></svg>
-            <input bind:checked={preview_text} type="checkbox" role="switch" name="text-preview" use:tooltip={{html: true, content: '<span class="rich-tooltip">Preview the gradient on text.<br><br>Click the words to type your own.</span>'}}/>
+            <input bind:checked={preview_text} type="checkbox" role="switch" name="text-preview" aria-label="Preview the gradient on text" use:tooltip={{html: true, content: '<span class="rich-tooltip">Preview the gradient on text.<br><br>Click the words to type your own.</span>'}}/>
           </label>
           <div
             bind:this={preview_resizer}
@@ -576,7 +576,7 @@ let user_gradient = $derived(gensyntax[$gradient_type](
                 role="textbox"
                 tabindex="0"
                 aria-label="Preview text, type to change it"
-                bind:textContent={preview_words}
+                bind:innerText={preview_words}
                 onblur={() => { if (!preview_words.trim()) preview_words = 'Gradient' }}
               ></span>
             {/if}
@@ -1294,7 +1294,7 @@ let user_gradient = $derived(gensyntax[$gradient_type](
     opacity: 1;
   }
 
-  .text-switch:focus-within {
+  .text-switch:has(:focus-visible) {
     outline: 2px solid var(--link);
     outline-offset: 2px;
     border-radius: var(--radius-2);
