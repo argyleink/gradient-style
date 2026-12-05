@@ -46,6 +46,9 @@ import GradientImportDialog from './GradientImportDialog.svelte'
 
   let preview_resizer = $state()
   let preview_hd = $state(true)
+  // #61: paint the gradient onto editable text instead of the box
+  let preview_text = $state(false)
+  let preview_words = $state('Gradient')
   let box_width = $state()
   let box_height = $state()
   let metatag
@@ -555,12 +558,30 @@ let user_gradient = $derived(gensyntax[$gradient_type](
             {/if}
             <input bind:checked={preview_hd} type="checkbox" name="hd-gradient" use:tooltip={{html: true, content: '<span class="rich-tooltip">Toggle between high and standard gradient previews.<br><br>(HDR) high dynamic range.</span>'}}/>
           </label>
+          <label class="text-switch" class:on={preview_text}>
+            <span class="sr-only">Preview the gradient on text</span>
+            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24"><path fill="currentColor" d="M8.5 19V7.5H4.75q-.525 0-.888-.363T3.5 6.25q0-.525.363-.888T4.75 5h9.5q.525 0 .888.363t.362.887q0 .525-.363.888t-.887.362H11.5V19q0 .625-.437 1.063T10 20.5q-.625 0-1.062-.437T8.5 19Zm7 0v-5.5h-1.25q-.525 0-.888-.363T13 12.25q0-.525.363-.888T14.25 11h5.5q.525 0 .888.363t.362.887q0 .525-.363.888t-.887.362H18.5V19q0 .625-.437 1.063T17 20.5q-.625 0-1.062-.437T15.5 19Z"/></svg>
+            <input bind:checked={preview_text} type="checkbox" role="switch" name="text-preview" aria-label="Preview the gradient on text" use:tooltip={{html: true, content: '<span class="rich-tooltip">Preview the gradient on text.<br><br>Click the words to type your own.</span>'}}/>
+          </label>
           <div
             bind:this={preview_resizer}
             class="resizer"
-            style={`background: ${classic_output};  ${preview_hd == true ? `background: ${modern_output};` : ''} ${box_width ? `width: ${box_width}px; height: ${box_height}px;`:'width: 75cqi;'}`}>
+            class:text-preview={preview_text}
+            style={`background: ${classic_output};  ${preview_hd == true ? `background: ${modern_output};` : ''} ${preview_text ? '-webkit-background-clip: text; background-clip: text; color: transparent;' : ''} ${box_width ? `width: ${box_width}px; height: ${box_height}px;`:'width: 75cqi;'}`}>
+            {#if preview_text}
+              <span
+                class="preview-words"
+                contenteditable="plaintext-only"
+                spellcheck="false"
+                role="textbox"
+                tabindex="0"
+                aria-label="Preview text, type to change it"
+                bind:innerText={preview_words}
+                onblur={() => { if (!preview_words.trim()) preview_words = 'Gradient' }}
+              ></span>
+            {/if}
           </div>
-          {#if !restoring}
+          {#if !restoring && !preview_text}
             {#if $gradient_type === 'linear'}
               <LinearOverlay w={box_width} h={box_height} />
             {/if}
@@ -1252,6 +1273,73 @@ let user_gradient = $derived(gensyntax[$gradient_type](
     position: absolute;
     inset-block-start: calc(var(--size-5) * -1.5);
     inset-inline-start: calc(var(--size-1) * -1);
+  }
+
+  .text-switch {
+    cursor: pointer;
+    position: absolute;
+    inset-block-start: calc(var(--size-5) * -1.5);
+    inset-inline-start: calc(var(--size-8) - var(--size-1));
+    color: var(--text-2);
+    opacity: 0.6;
+  }
+
+  .text-switch.on {
+    color: var(--text-1);
+    opacity: 1;
+  }
+
+  .text-switch:hover,
+  .text-switch:focus-within {
+    opacity: 1;
+  }
+
+  .text-switch:has(:focus-visible) {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+    border-radius: var(--radius-2);
+  }
+
+  .text-switch > input {
+    position: absolute;
+    inset: 0;
+    background: none;
+    appearance: none;
+    width: 32px;
+    height: auto;
+    aspect-ratio: 1;
+    outline: none;
+  }
+
+  .preview:has(.text-preview) {
+    background: var(--surface-1);
+  }
+
+  .resizer.text-preview {
+    display: grid;
+    place-items: center;
+    container-type: inline-size;
+  }
+
+  .preview-words {
+    display: block;
+    max-inline-size: 100%;
+    padding: 0.1em 0.15em;
+    font-size: 20cqi;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    caret-color: var(--text-1);
+    outline: none;
+    cursor: text;
+  }
+
+  .preview-words:focus-visible {
+    text-decoration: underline dotted var(--text-2) 2px;
+    text-underline-offset: 0.12em;
   }
 
   .hd-switch > svg {
