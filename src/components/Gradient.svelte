@@ -1206,13 +1206,14 @@ let user_gradient = $derived(gensyntax[$gradient_type](
     }
   }
 
+  /* visually hidden, still read by screen readers (visibility/display hiding would drop the name) */
   :global(.sr-only) {
-    inline-size: 0;
-    block-size: 0;
-    overflow: hidden;
-    visibility: hidden;
-    white-space: nowrap;
     position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   @media (prefers-color-scheme: dark) {
