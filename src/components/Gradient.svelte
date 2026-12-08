@@ -46,6 +46,9 @@ import GradientImportDialog from './GradientImportDialog.svelte'
 
   let preview_resizer = $state()
   let preview_hd = $state(true)
+  // #12: browsers without CSS Color 4 gradients (interpolation color spaces,
+  // wide gamut colors) can only draw the classic fallback; say so and start in SDR
+  let color4 = $state(true)
   let box_width = $state()
   let box_height = $state()
   let metatag
@@ -58,6 +61,9 @@ import GradientImportDialog from './GradientImportDialog.svelte'
 
   onMount(async () => {
     // preview_hd = window.matchMedia('(dynamic-range: high)').matches
+    color4 = CSS.supports('background-image', 'linear-gradient(in oklab, red, blue)')
+      && CSS.supports('color', 'oklch(70% 0.2 340)')
+    if (!color4) preview_hd = false
 
     const {stateAsString, restoreStateFromUrl} = await import('../store/url.ts')
     const restore = restoreStateFromUrl()
@@ -543,6 +549,11 @@ let user_gradient = $derived(gensyntax[$gradient_type](
             </svg>
           </button>
         </div>
+        {#if !color4}
+          <p class="color4-warning">
+            This browser can't draw CSS Color 4 gradients (color spaces, wide gamut colors), so the preview shows the classic sRGB fallback. The modern CSS you copy still works in browsers that support it.
+          </p>
+        {/if}
         <div class="preview">
           <label class="hd-switch">
             <Hint title="HDR" copy="This switch toggles between the SDR and HDR CSS gradients.<br><br>When off it shows the classic gradient: hex colors interpolated in sRGB, the way browsers without color space support draw it. Extra stops are added so it still follows the path your color space and hue setting take.<br><br>When on, the gradient shown is using a newer color space and also using newer wide gamut colors.<br><br>This button helps you preview the classic gradient vs the HDR gradient you're building in this tool." />
@@ -1291,5 +1302,20 @@ let user_gradient = $derived(gensyntax[$gradient_type](
   .global-actions > select {
     position: absolute;
     inset: 0;
+  }
+
+  /* order: 1 drops it below the preview box in the panel grid, so the box and its HDR switch keep their place */
+  .color4-warning {
+    order: 1;
+    justify-self: center;
+    max-inline-size: min(60ch, 100cqi - var(--size-3) * 2);
+    margin: var(--size-3) 0 0;
+    padding: var(--size-2) var(--size-3);
+    border-radius: var(--radius-2);
+    border-inline-start: 3px solid var(--yellow-5);
+    background: var(--surface-2);
+    box-shadow: var(--shadow-2);
+    font-size: var(--font-size-0);
+    line-height: var(--font-lineheight-3);
   }
 </style>
