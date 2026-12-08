@@ -38,3 +38,10 @@ export function reverseColorJSspaceID(space: string): string {
   if (space === 'a98rgb') return 'a98-rgb'
   return space
 }
+// With the HDR preview off the preview draws the classic sRGB fallback, so a
+// color space picked there is only approximated (#47). Empty string = no notice.
+// srgb is exempt: the classic gradient already interpolates in sRGB.
+export function sdrSpaceNotice(hd: boolean, changedWhileSdr: boolean, space: string): string {
+  if (hd || !changedWhileSdr || space === 'srgb') return ''
+  return `HDR is off, so the preview shows the classic sRGB fallback, an approximation of ${space}.`
+}

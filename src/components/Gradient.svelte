@@ -608,7 +608,7 @@ let user_gradient = $derived(gensyntax[$gradient_type](
         </button>
       </div>
 
-      <GradientColorSpace />
+      <GradientColorSpace bind:hd={preview_hd} />
 
       {#if isCylindricalSpace($gradient_space)}
         <HueInterpolation />

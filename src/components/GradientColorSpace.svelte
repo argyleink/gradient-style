@@ -1,6 +1,30 @@
 <script>
   import {gradient_space} from '../store/gradient.ts'
   import { tooltip } from 'svooltip'
+  import { sdrSpaceNotice } from '../utils/colorspace'
+
+  // hd mirrors the preview's HDR switch. With it off the preview draws the
+  // classic sRGB fallback, so a color space change there is only approximated:
+  // say so, and offer the way back (#47).
+  let { hd = $bindable(true) } = $props()
+  let changedWhileSdr = $state(false)
+  /** @type {HTMLSelectElement | undefined} */
+  let select = $state()
+
+  $effect(() => { if (hd) changedWhileSdr = false })
+
+  let sdrNotice = $derived(sdrSpaceNotice(hd, changedWhileSdr, $gradient_space))
+
+  /** @param {Event & { currentTarget: HTMLSelectElement }} e */
+  function pickSpace(e) {
+    $gradient_space = e.currentTarget.value
+    if (!hd) changedWhileSdr = true
+  }
+
+  function turnOnHdr() {
+    hd = true
+    select?.focus()
+  }
 </script>
 
 <fieldset class="control-set gradient-colorspace">
@@ -16,7 +40,7 @@
       </a>
       Color Space
     </label>
-    <select name="colorspace" id="in-colorspace" bind:value={$gradient_space} oninput={(e) => $gradient_space = e.currentTarget.value}> 
+    <select name="colorspace" id="in-colorspace" bind:this={select} bind:value={$gradient_space} oninput={pickSpace} aria-describedby="sdr-colorspace-notice"> 
       <button>
         <selectedcontent></selectedcontent>
       </button>
@@ -41,6 +65,12 @@
       </optgroup>
     </select>
   </div>
+  <div class="sdr-notice" class:visible={sdrNotice}>
+    <p id="sdr-colorspace-notice" role="status">{sdrNotice}</p>
+    {#if sdrNotice}
+      <button type="button" class="sdr-notice-action" onclick={turnOnHdr}>Turn on HDR</button>
+    {/if}
+  </div>
 </fieldset>
 
 <style>
@@ -64,6 +94,34 @@
     --_bg: transparent;
     --_icon-size: var(--size-4);
     --_border: none;
+  }
+
+  /* the status line stays in the tree (empty) so screen readers announce it
+     when the text arrives; only the box styling comes and goes */
+  .sdr-notice.visible {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--size-2);
+    margin-block-start: var(--size-2);
+    padding: var(--size-2) var(--size-3);
+    border-radius: var(--radius-2);
+    border-inline-start: 3px solid var(--yellow-5);
+    background: color-mix(in oklab, var(--yellow-5) 12%, transparent);
+    font-size: var(--font-size-0);
+    line-height: var(--font-lineheight-3);
+  }
+
+  .sdr-notice p {
+    margin: 0;
+    max-inline-size: none;
+  }
+
+  .sdr-notice-action {
+    font-size: var(--font-size-0);
+    padding-block: var(--size-1);
+    padding-inline: var(--size-2);
+    white-space: nowrap;
   }
 
   .mini-link {
