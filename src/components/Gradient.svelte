@@ -59,7 +59,7 @@ import GradientImportDialog from './GradientImportDialog.svelte'
   onMount(async () => {
     // preview_hd = window.matchMedia('(dynamic-range: high)').matches
 
-    const {stateAsString, restoreStateFromUrl} = await import('../store/url.ts')
+    const {stateAsString, restoreStateFromUrl, explicitPosition, parseUrlAngle} = await import('../store/url.ts')
     const restore = restoreStateFromUrl()
 
     // Track last known explicit positions to persist across type changes
@@ -126,13 +126,15 @@ import GradientImportDialog from './GradientImportDialog.svelte'
         $gradient_repeating = restore.repeating === 'true'
 
         if (restore.linear_named_angle) $linear_named_angle = restore.linear_named_angle
-        if (restore.linear_angle)       $linear_angle = parseInt(restore.linear_angle)
+        const restoredAngle = parseUrlAngle(restore.linear_angle)
+        if (restoredAngle !== null)     $linear_angle = restoredAngle
 
         if (restore.radial_shape)       $radial_shape = restore.radial_shape
         // Prefer explicit coordinates over named position to avoid overwrite from subscriptions
-        if (restore.radial_position) {
+        const radialPos = explicitPosition(restore.radial_position)
+        if (radialPos) {
           $radial_named_position = '--'
-          $radial_position = restore.radial_position
+          $radial_position = radialPos
         }
         else if (restore.radial_named_position) {
           $radial_named_position = restore.radial_named_position
@@ -141,9 +143,10 @@ import GradientImportDialog from './GradientImportDialog.svelte'
 
         if (restore.conic_angle)        $conic_angle = restore.conic_angle
         // Prefer explicit coordinates over named position to avoid overwrite from subscriptions
-        if (restore.conic_position) {
+        const conicPos = explicitPosition(restore.conic_position)
+        if (conicPos) {
           $conic_named_position = '--'
-          $conic_position = restore.conic_position
+          $conic_position = conicPos
         }
         else if (restore.conic_named_position) {
           $conic_named_position = restore.conic_named_position

@@ -176,7 +176,11 @@ export function tileStops(stops: Stop[], fraction = 0.25): Stop[] {
     if (s.kind === 'stop') {
       return { ...s, position1: round2(numericPct(s.position1)! * fraction), position2: round2(numericPct(s.position2)! * fraction) } as Stop
     }
-    return { ...s, percentage: round2(numericPct(s.percentage)! * fraction) } as Stop
+    const percentage = round2(numericPct(s.percentage)! * fraction)
+    // an auto (midpoint) hint stays auto: scaling only its percentage left `auto` at the old
+    // slot, so the output grew a redundant `12.5%` hint that a reload then dropped
+    if (isAuto(s.percentage, s.auto)) return { ...s, percentage, auto: percentage } as Stop
+    return { ...s, percentage } as Stop
   })
 }
 

@@ -141,3 +141,21 @@ export function restoreStateFromUrl() {
   }
   return null
 }
+
+// A shared position only counts as explicit when it carries a coordinate. Presets and named
+// picks store {x: null, y: null} next to the keyword (`top left`), and treating that empty
+// object as explicit wiped the keyword on reload, so shared links lost their `at ...`.
+export function explicitPosition(pos) {
+  if (!pos || typeof pos !== 'object') return null
+  const isSet = v => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v))
+  if (!isSet(pos.x) && !isSet(pos.y)) return null
+  return { x: isSet(pos.x) ? Number(pos.x) : null, y: isSet(pos.y) ? Number(pos.y) : null }
+}
+
+// Linear angles can be fractional (imported 22.5deg, 0.1turn = 36deg, 1rad = 57.2958deg);
+// parseInt truncated them on reload, so the shared link rendered a different angle.
+export function parseUrlAngle(value) {
+  if (value === null || value === undefined || value === '') return null
+  const n = parseFloat(value)
+  return Number.isFinite(n) ? n : null
+}
