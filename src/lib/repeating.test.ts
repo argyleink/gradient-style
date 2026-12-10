@@ -82,6 +82,23 @@ describe('tileStops', () => {
       .toEqual([['0', '0'], '12.5', ['25', '25']])
   })
 
+  it('keeps an auto midpoint hint auto, so the output has no stray hint (and matches a reload)', () => {
+    const tiled = updateStops(tileStops(full()))
+    const hint: any = tiled[1]
+    expect(hint.percentage).toBe(hint.auto)
+    const { modern } = buildGradientStrings({ ...defaultLayer(), repeating: true, stops: tiled })
+    expect(modern).not.toMatch(/, 12\.5%,/)
+    expect(modern).toMatch(/0%, .* 25%/)
+  })
+
+  it('keeps a hand-placed hint hand-placed', () => {
+    const moved = full()
+    moved[1] = { ...moved[1], percentage: '30' }
+    const tiled = updateStops(tileStops(moved))
+    const { modern } = buildGradientStrings({ ...defaultLayer(), repeating: true, stops: tiled })
+    expect(modern).toMatch(/, 7\.5%,/)
+  })
+
   it('leaves lists that already end short of 100% alone', () => {
     const short = full()
     short[2] = { ...short[2], position1: '40', position2: '40' }
