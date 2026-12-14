@@ -12,6 +12,7 @@
   import {randomNumber} from '../utils/numbers.ts'
   import {tick} from 'svelte'
   import {isFine, snapPercent, nudgePercent, startPercent, FINE_DRAG_SCALE, keepFocusAfterMerge} from '../utils/precision.ts'
+  import {handleAria, stopColorLabel, nudgeCenter, centerValueText} from '../utils/handleA11y.ts'
   import {visibleEllipsePath} from '../utils/ellipse.ts'
 
   /**
@@ -470,6 +471,22 @@
     $gradient_stops = updateStops(removeStop($gradient_stops, $gradient_stops.indexOf(stop)))
   }
 
+  // keyboard for the center handle: arrows move it like the X/Y sliders (Alt 0.1%, Shift 10%)
+  function centerFrom() {
+    if ($radial_named_position !== '--') return namedPosToPercent($radial_named_position)
+    return { x: Number($radial_position.x ?? 50), y: Number($radial_position.y ?? 50) }
+  }
+
+  /** @param {KeyboardEvent} e */
+  function onCenterKey(e) {
+    if (e.target !== e.currentTarget || e.metaKey || e.ctrlKey) return
+    const next = nudgeCenter(e.key, centerFrom(), { fine: isFine(e), coarse: e.shiftKey })
+    if (!next) return
+    e.preventDefault()
+    $radial_named_position = '--'
+    $radial_position = /** @type {any} */ ({ ...$radial_position, x: next.x, y: next.y })
+  }
+
   function handleKeypress(e, stop, prop) {
     if (e.target.classList.contains('stop-color')) return
 
@@ -569,7 +586,7 @@
   {position.x && 'translate: -50% -50%;'}
 ">
   <div class="dot"></div>
-  <div tabindex="0" class="dragzone" use:tooltip={{content: $radial_named_position == '--' ? `${position.x} ${position.y}` : $radial_named_position}} style="max-inline-size: {size.w * .2}px"></div>
+  <div tabindex="0" class="dragzone" role="slider" aria-roledescription="2D slider" aria-label="Radial center" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight" aria-valuemin="-100" aria-valuemax="200" aria-valuenow={centerFrom().x} aria-valuetext={centerValueText($radial_named_position, centerFrom().x, centerFrom().y)} onkeydown={onCenterKey} use:tooltip={{content: $radial_named_position == '--' ? `${position.x} ${position.y}` : $radial_named_position}} style="max-inline-size: {size.w * .2}px"></div>
   <div class="invisible-track" onclick={addStop} onmousemove={onTrackMove} onmouseenter={onTrackEnter} onmouseleave={onTrackLeave}></div>
   <div class="line" style="width: {gradientLineLength(size)}">
     {#if showGhost && ghostPercent !== null}
@@ -581,6 +598,8 @@
       {#if stop.kind === 'stop'}
         <div
           tabindex="0"
+          role="slider"
+          {...handleAria($gradient_stops, i, 'position1')}
           use:tooltip={{content: `${stop.position1}%`}}
           class="stop-wrap"
           style="inset-inline-start: {stop.position1}%;inset-block-end: {dragulaState.stop == stop && dragYdelta !== null ? dragYdelta+'px':''}; --contrast-fill: {contrast_color_prefer_white(stop.color)}"
@@ -588,12 +607,14 @@
           onkeydown={(e)=>handleKeypress(e,stop,'position1')}
         >
           <div class="stop" data-stop-index={i} data-position="1" ondblclick={()=>deleteStop(stop)}>
-            <button class="stop-color" style="background-color: {stop.color}" onclick={e => pickColor(stop,e)} use:tooltip={{content: stop.color}}></button>
+            <button class="stop-color" style="background-color: {stop.color}" aria-label={stopColorLabel($gradient_stops, i)} onclick={e => pickColor(stop,e)} use:tooltip={{content: stop.color}}></button>
           </div>
         </div>
         {#if stop.position1 !== stop.position2}
           <div
             tabindex="0"
+            role="slider"
+            {...handleAria($gradient_stops, i, 'position2')}
             use:tooltip={{content: `${stop.position2}%`}}
             class="stop-wrap"
             style="inset-inline-start: {stop.position2}%; --contrast-fill: {contrast_color_prefer_white(stop.color)}; inset-block-end: {dragulaState.stop == stop && dragYdelta !== null ? dragYdelta+'px':''};"
@@ -602,7 +623,7 @@
             ondblclick={()=>relinkStop(stop)}
           >
             <div class="stop" data-stop-index={i} data-position="2" style="opacity: {Number(stop.position2) < Number(stop.position1) ? 0.5 : 1}">
-              <button class="stop-color" style="background-color: {stop.color}" onclick={e => pickColor(stop,e)} use:tooltip={{content: stop.color}}></button>
+              <button class="stop-color" style="background-color: {stop.color}" aria-label={stopColorLabel($gradient_stops, i)} onclick={e => pickColor(stop,e)} use:tooltip={{content: stop.color}}></button>
             </div>
           </div>
         {/if}
@@ -611,6 +632,8 @@
         <div
           class="hint"
           tabindex="0"
+          role="slider"
+          {...handleAria($gradient_stops, i, 'percentage')}
           use:tooltip={{content: stop.percentage != null ? `${stop.percentage}%` : ''}}
           data-stop-index={i}
           style="
