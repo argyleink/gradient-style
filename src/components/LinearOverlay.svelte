@@ -12,6 +12,7 @@
   import {randomNumber} from '../utils/numbers.ts'
   import {tick} from 'svelte'
   import {isFine, snapPercent, nudgePercent, startPercent, FINE_DRAG_SCALE, keepFocusAfterMerge} from '../utils/precision.ts'
+  import {handleAria, stopColorLabel} from '../utils/handleA11y.ts'
 
   /**
    * @typedef {Object} Props
@@ -520,6 +521,8 @@
       {#if stop.kind === 'stop'}
         <div
           tabindex="0"
+          role="slider"
+          {...handleAria($gradient_stops, i, 'position1')}
           use:tooltip={{content: `${stop.position1}%`}}
           class="stop-wrap"
           style="inset-inline-start: {stop.position1}%; --contrast-fill: {contrast_color_prefer_white(stop.color)}"
@@ -527,12 +530,14 @@
           onkeydown={(e)=>handleKeypress(e,stop,'position1')}
         >
           <div class="stop" data-stop-index={i} data-position="1" ondblclick={()=>deleteStop(stop)}>
-            <button class="stop-color" style="background-color: {stop.color}" onclick={e => pickColor(stop,e)} use:tooltip={{content: stop.color}}></button>
+            <button class="stop-color" style="background-color: {stop.color}" aria-label={stopColorLabel($gradient_stops, i)} onclick={e => pickColor(stop,e)} use:tooltip={{content: stop.color}}></button>
           </div>
         </div>
         {#if stop.position1 !== stop.position2}
           <div
             tabindex="0"
+            role="slider"
+            {...handleAria($gradient_stops, i, 'position2')}
             use:tooltip={{content: `${stop.position2}%`}}
             class="stop-wrap"
             style="inset-inline-start: {stop.position2}%; --contrast-fill: {contrast_color_prefer_white(stop.color)}"
@@ -541,7 +546,7 @@
             ondblclick={()=>relinkStop(stop)}
           >
             <div class="stop" data-stop-index={i} data-position="2" style="opacity: {Number(stop.position2) < Number(stop.position1) ? 0.5 : 1}">
-              <button class="stop-color" style="background-color: {stop.color}" onclick={e => pickColor(stop,e)} use:tooltip={{content: stop.color}}></button>
+              <button class="stop-color" style="background-color: {stop.color}" aria-label={stopColorLabel($gradient_stops, i)} onclick={e => pickColor(stop,e)} use:tooltip={{content: stop.color}}></button>
             </div>
           </div>
         {/if}
@@ -550,6 +555,8 @@
         <div
           class="hint"
           tabindex="0"
+          role="slider"
+          {...handleAria($gradient_stops, i, 'percentage')}
           use:tooltip={{content: stop.percentage != null ? `${stop.percentage}%` : ''}}
           data-stop-index={i}
           style="
