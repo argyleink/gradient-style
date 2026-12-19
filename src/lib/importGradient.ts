@@ -67,11 +67,32 @@ function applyPosition(
   }
 }
 
+// CSS Images 4 / Color 4: with no `in <space>`, a gradient whose stops are all legacy sRGB
+// colors (hex, named, rgb[a](), hsl[a](), hwb()) interpolates in gamma-encoded sRGB, like it
+// always has; any other color syntax makes the default Oklab.
+const LEGACY_COLOR_RE = /^(?:#[0-9a-f]{3,8}|[a-z]+|(?:rgba?|hsla?|hwb)\(.*\))$/i
+export function defaultSpace(parsed: Pick<ParsedGradient, 'stops'>): 'srgb' | 'oklab' {
+  const colors = parsed.stops.flatMap(s => (s.kind === 'stop' ? [s.color.trim()] : []))
+  return colors.every(c => LEGACY_COLOR_RE.test(c)) ? 'srgb' : 'oklab'
+}
+
+// `xyz` is an alias of `xyz-d65`, the only XYZ the space picker offers
+function normalizeSpace(space?: string): string | undefined {
+  return space === 'xyz-d65' ? 'xyz' : space
+}
+
+// An omitted <radial-shape> is a circle when the size is one length, otherwise an ellipse
+export function defaultShape(size?: string | null): 'circle' | 'ellipse' {
+  return size && /^\S+$/.test(size) && !/^(closest|farthest)-/.test(size) && !size.endsWith('%') ? 'circle' : 'ellipse'
+}
+
 export function applyParsedToStores(parsed: ParsedGradient, opts?: { clearLayers?: boolean }) {
   gradient_type.set(parsed.type)
   gradient_repeating.set(!!parsed.repeating)
-  if (parsed.space) gradient_space.set(parsed.space)
-  if (parsed.interpolation) gradient_interpolation.set(parsed.interpolation)
+  // Whatever the pasted CSS leaves out gets the CSS default, never what the editor had before:
+  // otherwise `in oklch` pasted over a `longer hue` preset comes back as a rainbow.
+  gradient_space.set(normalizeSpace(parsed.space) ?? defaultSpace(parsed))
+  gradient_interpolation.set(parsed.interpolation ?? 'shorter')
 
   if (parsed.type === 'linear') {
     if (parsed.linear?.angleKeyword) {
@@ -87,7 +108,7 @@ export function applyParsedToStores(parsed: ParsedGradient, opts?: { clearLayers
       linear_named_angle.set('to bottom')
     }
   } else if (parsed.type === 'radial') {
-    radial_shape.set(parsed.radial?.shape ?? 'circle')
+    radial_shape.set(parsed.radial?.shape ?? defaultShape(parsed.radial?.size))
     radial_size.set(parsed.radial?.size ?? 'farthest-corner')
     applyPosition(radial_named_position, radial_position, parsed.radial)
   } else if (parsed.type === 'conic') {
