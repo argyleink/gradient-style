@@ -73,7 +73,8 @@ function applyPosition(
 const LEGACY_COLOR_RE = /^(?:#[0-9a-f]{3,8}|[a-z]+|(?:rgba?|hsla?|hwb)\(.*\))$/i
 export function defaultSpace(parsed: Pick<ParsedGradient, 'stops'>): 'srgb' | 'oklab' {
   const colors = parsed.stops.flatMap(s => (s.kind === 'stop' ? [s.color.trim()] : []))
-  return colors.every(c => LEGACY_COLOR_RE.test(c)) ? 'srgb' : 'oklab'
+  // relative colors (`rgb(from ...)`) and `none` components are modern syntax even in rgb()/hsl()
+  return colors.every(c => LEGACY_COLOR_RE.test(c) && !/\b(?:from|none)\b/i.test(c)) ? 'srgb' : 'oklab'
 }
 
 // `xyz` is an alias of `xyz-d65`, the only XYZ the space picker offers

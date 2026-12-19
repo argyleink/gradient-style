@@ -48,6 +48,8 @@ describe('import: omitted interpolation gets the CSS default', () => {
     expect(get(gradient_space)).toBe('oklab')
     load('conic-gradient(from 90deg, color(display-p3 1 0 0), lab(50% 40 20))')
     expect(get(gradient_space)).toBe('oklab')
+    load('linear-gradient(hsl(none 100% 50%), blue)')
+    expect(get(gradient_space)).toBe('oklab')
   })
 
   it('xyz-d65 lands on the picker\'s xyz', () => {
