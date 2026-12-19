@@ -212,37 +212,31 @@ function innerContent(input: string): string {
   return input.slice(start + 1, end).trim()
 }
 
-// Helper to extract individual gradient functions from comma-separated list
+// Helper to extract individual gradient functions from pasted text. Finds each top-level
+// `[repeating-](linear|radial|conic)-gradient(...)` wherever it sits, so a whole declaration
+// copied from DevTools or a stylesheet (`background-image: linear-gradient(...) !important;`,
+// `background: url(a.png), radial-gradient(...) no-repeat, #fff`) imports the same as the bare
+// function. An unclosed function keeps the rest of the input so the parser can report it.
+const GRADIENT_FN_RE = /(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(/iy
 function extractGradients(input: string): string[] {
   const results: string[] = []
-  let depth = 0
-  let current = ''
   let i = 0
-  
   while (i < input.length) {
-    const ch = input[i]
-    
-    if (ch === '(') depth++
-    else if (ch === ')') depth--
-    
-    if (ch === ',' && depth === 0) {
-      const trimmed = current.trim()
-      if (trimmed && /^(repeating-)?(linear|radial|conic)-gradient\s*\(/i.test(trimmed)) {
-        results.push(trimmed)
+    GRADIENT_FN_RE.lastIndex = i
+    const prev = i > 0 ? input[i - 1] : ''
+    if (!/[\w-]/.test(prev) && GRADIENT_FN_RE.test(input)) {
+      let depth = 0
+      let j = input.indexOf('(', i)
+      for (; j < input.length; j++) {
+        if (input[j] === '(') depth++
+        else if (input[j] === ')' && --depth === 0) break
       }
-      current = ''
+      results.push(input.slice(i, j + 1).trim())
+      i = j + 1
     } else {
-      current += ch
+      i++
     }
-    i++
   }
-  
-  // Don't forget the last one
-  const trimmed = current.trim()
-  if (trimmed && /^(repeating-)?(linear|radial|conic)-gradient\s*\(/i.test(trimmed)) {
-    results.push(trimmed)
-  }
-  
   return results.length > 0 ? results : [input.trim()]
 }
 
@@ -328,14 +322,10 @@ export function parseGradient(input: string): ParsedGradient {
     // `circle at 25% 25%`: the lengths after `at` are the position, not the size
     const sizePart = prelude.split(/\bat\b/i)[0]
     if (!size) {
-      // Try to match explicit size: single length (for circle) or pair of lengths (for ellipse)
-      const singleSize = sizePart.match(/\b(\d+(?:\.\d+)?(?:px|em|rem|vw|vh|%))(?!\s+\d)/i)
-      const pair = sizePart.match(/\b(\d+(?:\.\d+)?(?:%|px|em|rem|vw|vh))\s+(\d+(?:\.\d+)?(?:%|px|em|rem|vw|vh))\b/)
-      if (pair) {
-        size = `${pair[1]} ${pair[2]}`
-      } else if (singleSize) {
-        size = singleSize[1]
-      }
+      // explicit size: one length (circle) or a length-percentage pair (ellipse), e.g. `50% 30%`
+      const lengths = sizePart.trim().split(/\s+/).filter(t => /^\d*\.?\d+(?:%|[a-z]+)$/i.test(t) && (t.endsWith('%') || LENGTH_RE.test(t)))
+      if (lengths.length >= 2) size = `${lengths[0]} ${lengths[1]}`
+      else if (lengths.length === 1) size = lengths[0]
     }
     const { namedPosition, position } = extractPosition(prelude)
     radial = {
