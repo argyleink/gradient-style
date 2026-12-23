@@ -194,7 +194,7 @@ function leadingColor(seg: string): { color: string; rest: string } | null {
 }
 
 // What can come before the first stop: `to right`, `45deg`, `circle at 25% 25%`, `in oklch`...
-const PRELUDE_RE = /^(?:(?:to|at|from|in|circle|ellipse|(?:closest|farthest)-(?:side|corner))(?:\s|$)|[-+.\d])/i
+const PRELUDE_RE = /^(?:(?:to|at|from|in|circle|ellipse|(?:closest|farthest)-(?:side|corner))(?:\s|$)|[-+.\d]|(?:calc|min|max|clamp)\()/i
 
 function unreadableStop(seg: string): ParseError {
   return new ParseError(`Can't read "${seg.replace(/\s+/g, ' ')}". Swap it for a color value and try again.`)
@@ -368,6 +368,10 @@ export function parseGradient(input: string): ParsedGradient {
       stops.push({ kind: 'hint', auto: null, percentage: pct })
       continue
     }
+
+    // a hint the percentage controls can't hold (`20px`, `calc(50% - 1em)`) goes back to automatic,
+    // same as the length positions below
+    if (POSITION_RE.test(seg) || /^(?:calc|min|max|clamp)\(.*\)$/i.test(seg)) continue
 
     // color stop: a color possibly followed by positions
     const stop = leadingColor(seg)

@@ -46,6 +46,16 @@ describe('import: every pasted color arrives', () => {
     expect(() => parseMultipleGradients('linear-gradient(red, blue), linear-gradient(var(--a), red)')).toThrow('var(--a)')
   })
 
+  it.each([
+    'linear-gradient(red, 20px, blue)',
+    'linear-gradient(red, calc(50% - 1em), blue)',
+    'linear-gradient(calc(45deg), red, blue)',
+    'radial-gradient(calc(50px) circle, red, blue)',
+    'linear-gradient(red calc(10% + 1px), blue 20px)',
+  ])('%s still imports, with what the controls cannot hold left automatic', css => {
+    expect(parseGradient(css).stops.map(s => s.kind)).toEqual(['stop', 'stop'])
+  })
+
   it('ignores CSS comments', () => {
     expect(colors('linear-gradient(/* from, to */ red, /* mid */ lime 20%, blue)')).toEqual(['red', 'lime', 'blue'])
   })
