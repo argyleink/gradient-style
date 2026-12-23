@@ -88,6 +88,35 @@ export function defaultShape(size?: string | null): 'circle' | 'ellipse' {
   return size && /^\S+$/.test(size) && !/^(closest|farthest)-/.test(size) && !size.endsWith('%') ? 'circle' : 'ellipse'
 }
 
+// Browsers count a hint as a position when they space out the stops that have none:
+// `red, 20%, blue, lime` puts blue halfway between 20% and 100%, at 60%. The editor spaces stops
+// evenly over the whole line, so write those positions down. Without hints the two mostly agree
+// and the stops stay automatic; lengths (`10px`) can't be placed without the box size.
+function placeAroundHints(stops: any[]): any[] {
+  if (!stops.some(s => s.kind === 'hint')) return stops
+  const given = stops.map(s => (s.kind === 'hint' ? [s.percentage] : [s.position1, s.position2].filter(v => v != null)))
+  if (given.flat().some(v => !Number.isFinite(Number(v)))) return stops
+
+  // CSS Images 3 fixup: the ends default to 0% and 100%, and nothing sits before an earlier position
+  let floor = -Infinity
+  const placed = given.map((positions, i) => {
+    if (!positions.length && i > 0 && i < stops.length - 1) return null
+    const values = positions.length ? positions.map(Number) : [i === 0 ? 0 : 100]
+    const start = Math.max(floor, values[0])
+    floor = Math.max(start, ...values)
+    return { start, end: floor }
+  })
+  return stops.map((s, i) => {
+    if (placed[i]) return s
+    let from = i, to = i
+    while (!placed[from]) from--
+    while (!placed[to]) to++
+    const start = placed[from]!.end
+    const pos = start + ((placed[to]!.start - start) * (i - from)) / (to - from)
+    return { ...s, position1: String(parseFloat(pos.toFixed(4))) }
+  })
+}
+
 export function applyParsedToStores(parsed: ParsedGradient, opts?: { clearLayers?: boolean }) {
   gradient_type.set(parsed.type)
   gradient_repeating.set(!!parsed.repeating)
@@ -138,7 +167,7 @@ export function applyParsedToStores(parsed: ParsedGradient, opts?: { clearLayers
 
   // The editor keeps one hint between every pair of color stops: fill in the ones left out
   const stopsWithHints: any[] = []
-  for (const s of normalizedStops) {
+  for (const s of placeAroundHints(normalizedStops)) {
     if (s.kind === 'stop' && stopsWithHints.at(-1)?.kind === 'stop') stopsWithHints.push({ kind: 'hint', percentage: null })
     stopsWithHints.push(s)
   }

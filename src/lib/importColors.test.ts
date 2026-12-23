@@ -61,14 +61,22 @@ describe('import: angles and hints', () => {
     expect(Number(get(conic_angle))).toBeCloseTo(57.2958)
   })
 
+  // positions measured against Chromium, Firefox and WebKit
   it.each([
-    ['linear-gradient(red, 20%, blue, lime)', ['20', 75]],
-    ['linear-gradient(red, blue, 90%, lime)', [25, '90']],
-  ])('%s fills in only the missing hint', (css, hints) => {
+    ['linear-gradient(red, 20%, blue, lime)', [0, 20, 60, 80, 100]],
+    ['linear-gradient(red, blue, 90%, lime)', [0, 22.5, 45, 90, 100]],
+    ['linear-gradient(red, 40%, blue, lime, red)', [0, 40, 60, 70, 80, 90, 100]],
+    ['linear-gradient(red, 20%, blue, 70%, lime)', [0, 20, 45, 70, 100]],
+    ['linear-gradient(red 50%, 20%, blue, lime)', [50, 20, 75, 87.5, 100]],
+  ])('%s keeps the hint and places the other stops around it', (css, positions) => {
     load(css)
     const stops = get(gradient_stops) as any[]
-    expect(stops.map(s => s.kind)).toEqual(['stop', 'hint', 'stop', 'hint', 'stop'])
-    expect(stops.filter(s => s.kind === 'stop').map(s => Number(s.position1))).toEqual([0, 50, 100])
-    expect(stops.filter(s => s.kind === 'hint').map(s => s.percentage)).toEqual(hints)
+    expect(stops.map(s => s.kind)).toEqual(positions.map((_, i) => (i % 2 ? 'hint' : 'stop')))
+    expect(stops.map(s => Number(s.position1 ?? s.percentage))).toEqual(positions)
+  })
+
+  it('leaves stops automatic when there are no hints', () => {
+    load('linear-gradient(red, blue, lime)')
+    expect(get(gradient_stops).every((s: any) => Number(s.auto) === Number(s.position1 ?? s.percentage))).toBe(true)
   })
 })
