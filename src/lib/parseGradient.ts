@@ -1,4 +1,5 @@
 import Color from 'colorjs.io'
+import { resolveColor } from '../utils/resolveColor'
 
 export type ParsedGradient = {
   type: 'linear' | 'radial' | 'conic'
@@ -173,26 +174,30 @@ export function parsePosition(input: string): { namedPosition?: string; position
   return x != null && y != null ? { position: { x, y } } : {}
 }
 
-// The color at the start of a stop segment (`red 10px`, `oklch(70% .2 40) 5%`), or null.
-// Prelude segments (`to right`, `circle at 25% 25%`, `from 45deg in oklch`) never start with one.
-function leadingColorToken(seg: string): string | null {
+// The color at the start of a stop segment (`red 10px`, `oklch(70% .2 40) 5%`) and what follows
+// it, or null. Colors only the browser understands (`color-mix()`, relative colors) come back
+// as the plain color they compute to, which the pickers and the sRGB fallback can work with.
+function leadingColor(seg: string): { color: string; rest: string } | null {
   const s = seg.trim()
-  if (s.startsWith('#')) {
-    const m = s.match(/^(#[0-9a-fA-F]{3,8})(?:\s|$)/)
-    return m && isColorToken(m[1]) ? m[1] : null
-  }
-  const fn = s.match(/^[a-zA-Z][a-zA-Z0-9-]*\(/)
-  if (fn) {
-    let depth = 0, idx = 0
-    for (; idx < s.length; idx++) {
-      if (s[idx] === '(') depth++
-      else if (s[idx] === ')') { depth--; if (depth === 0) { idx++; break } }
+  let end = s.match(/^(?:#[0-9a-f]{3,8}|[a-z]+)(?=\s|$)/i)?.[0].length ?? 0
+  if (/^[a-z][a-z0-9-]*\(/i.test(s)) {
+    let depth = 0
+    for (; end < s.length; end++) {
+      if (s[end] === '(') depth++
+      else if (s[end] === ')' && --depth === 0) { end++; break }
     }
-    const color = s.slice(0, idx)
-    return isColorToken(color) ? color : null
   }
-  const m = s.match(/^([a-zA-Z]+)(?:\s|$)/)
-  return m && isColorToken(m[1]) ? m[1] : null
+  if (!end) return null
+  const token = s.slice(0, end)
+  const color = isColorToken(token) ? token : resolveColor(token)
+  return color && isColorToken(color) ? { color, rest: s.slice(end).trim() } : null
+}
+
+// What can come before the first stop: `to right`, `45deg`, `circle at 25% 25%`, `in oklch`...
+const PRELUDE_RE = /^(?:(?:to|at|from|in|circle|ellipse|(?:closest|farthest)-(?:side|corner))(?:\s|$)|[-+.\d])/i
+
+function unreadableStop(seg: string): ParseError {
+  return new ParseError(`Can't read "${seg.replace(/\s+/g, ' ')}". Swap it for a color value and try again.`)
 }
 
 function classifyFunction(input: string): { type: 'linear'|'radial'|'conic'; repeating: boolean } {
@@ -237,16 +242,19 @@ function extractGradients(input: string): string[] {
       i++
     }
   }
-  return results.length > 0 ? results : [input.trim()]
+  return results
+}
+
+// Trailing semicolons and comments come along when copying from CSS rules
+function cleanInput(input: string): string {
+  return input.replace(/\/\*[\s\S]*?\*\//g, ' ').trim().replace(/;+$/, '')
 }
 
 export function parseGradient(input: string): ParsedGradient {
-  // Strip trailing semicolons that may be present when copying from CSS rules
-  const cleanedInput = input.trim().replace(/;+$/, '')
+  const cleanedInput = cleanInput(input)
   
   // Extract first gradient from potentially multiple gradients
-  const gradients = extractGradients(cleanedInput)
-  const firstGradient = gradients[0]
+  const firstGradient = extractGradients(cleanedInput)[0] ?? cleanedInput
   
   const { type, repeating } = classifyFunction(firstGradient)
   const body = innerContent(firstGradient)
@@ -266,12 +274,12 @@ export function parseGradient(input: string): ParsedGradient {
       // treat as not a color; continue
     } else {
       // check first token of the segment for color
-      const firstToken = s
-      if (leadingColorToken(firstToken)) {
+      if (leadingColor(s)) {
         firstColorIndex = i
         break
       } else {
-        prelude += (prelude ? ', ' : '') + s
+        if (s && (i > 0 || !PRELUDE_RE.test(s))) throw unreadableStop(s)
+        prelude = s
       }
     }
   }
@@ -361,41 +369,11 @@ export function parseGradient(input: string): ParsedGradient {
       continue
     }
 
-    // color stop: begins with color token possibly followed by positions
-    // Extract leading color token (could be a function with nested parentheses)
-    let color = ''
-    let rest = ''
-    if (seg.startsWith('#')) {
-      const m = seg.match(/^(#[0-9a-fA-F]{3,8})\s*(.*)$/)
-      if (!m || !isColorToken(m[1])) { continue }
-      color = m[1]
-      rest = m[2].trim()
-    } else if (/^[a-zA-Z]/.test(seg)) {
-      // function or named color
-      const fn = seg.match(/^([a-zA-Z][a-zA-Z0-9-]*)\(/)
-      if (fn) {
-        // find matching closing paren
-        let depth = 0
-        let idx = 0
-        for (; idx < seg.length; idx++) {
-          const ch = seg[idx]
-          if (ch === '(') depth++
-          else if (ch === ')') { depth--; if (depth === 0) { idx++; break } }
-        }
-        color = seg.slice(0, idx)
-        if (!isColorToken(color)) { continue }
-        rest = seg.slice(idx).trim()
-      } else {
-        // named color
-        const m2 = seg.match(/^([a-zA-Z]+)\s*(.*)$/)
-        if (!m2 || !isColorToken(m2[1])) { continue }
-        color = m2[1]
-        rest = m2[2].trim()
-      }
-    } else {
-      // ignore leftover prelude-like content
-      continue
-    }
+    // color stop: a color possibly followed by positions
+    const stop = leadingColor(seg)
+    // skipping it would import a different gradient than the one that was pasted
+    if (!stop) throw unreadableStop(seg)
+    const { color, rest } = stop
 
     // parse up to two positions from rest (percentages or lengths)
     let pos1: string | null = null, pos2: string | null = null
@@ -434,18 +412,8 @@ export function parseGradient(input: string): ParsedGradient {
   }
 }
 
-// Parse multiple gradients from a comma-separated string
+// Parse every gradient in the pasted text. Throws when one can't be read, so a layer never goes
+// missing without a word.
 export function parseMultipleGradients(input: string): ParsedGradient[] {
-  const cleanedInput = input.trim().replace(/;+$/, '')
-  const gradients = extractGradients(cleanedInput)
-  
-  return gradients.map(g => {
-    try {
-      return parseGradient(g)
-    } catch (e) {
-      // Skip invalid gradients
-      return null
-    }
-  }).filter(Boolean) as ParsedGradient[]
+  return extractGradients(cleanInput(input)).map(parseGradient)
 }
-

@@ -15,10 +15,11 @@ function toDegreesString(valueWithUnit: string): string {
     deg = parseFloat(v.replace('deg',''))
   } else if (v.endsWith('turn')) {
     deg = parseFloat(v.replace('turn','')) * 360
+  } else if (v.endsWith('grad')) {
+    // before `rad`, which it also ends with
+    deg = parseFloat(v.replace('grad','')) * 0.9
   } else if (v.endsWith('rad')) {
     deg = parseFloat(v.replace('rad','')) * (180 / Math.PI)
-  } else if (v.endsWith('grad')) {
-    deg = parseFloat(v.replace('grad','')) * 0.9
   } else {
     // assume degrees if unitless numeric
     deg = parseFloat(v)
@@ -135,17 +136,11 @@ export function applyParsedToStores(parsed: ParsedGradient, opts?: { clearLayers
     return s
   })
 
-  // Ensure a hint exists between each adjacent pair of color stops when none were provided
-  const hasAnyHints = normalizedStops.some(s => s.kind === 'hint')
-  let stopsWithHints = normalizedStops
-  if (!hasAnyHints) {
-    const colors = normalizedStops.filter(s => s.kind === 'stop')
-    const rebuilt: any[] = []
-    colors.forEach((st, idx) => {
-      rebuilt.push({ ...st })
-      if (idx < colors.length - 1) rebuilt.push({ kind: 'hint', percentage: null })
-    })
-    stopsWithHints = rebuilt
+  // The editor keeps one hint between every pair of color stops: fill in the ones left out
+  const stopsWithHints: any[] = []
+  for (const s of normalizedStops) {
+    if (s.kind === 'stop' && stopsWithHints.at(-1)?.kind === 'stop') stopsWithHints.push({ kind: 'hint', percentage: null })
+    stopsWithHints.push(s)
   }
 
   // normalize stops and compute autos/hints consistency
