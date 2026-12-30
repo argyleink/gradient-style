@@ -4,6 +4,16 @@ export function parse_coords(coords: number): number {
   return Math.max(0, Math.min(100, coords))
 }
 
+// A gray has no hue, so converting it to hsl/hwb/lch leaves that channel missing (NaN in
+// Color.js), and authors can write `none` themselves. The picker's sliders need a number,
+// and CSS renders a missing channel as 0.
+export function fillMissing(color: Color): Color {
+  const filled = color.clone()
+  filled.coords = filled.coords.map(c => Number.isNaN(Number(c)) ? 0 : c) as typeof filled.coords
+  if (Number.isNaN(Number(filled.alpha))) filled.alpha = 0
+  return filled
+}
+
 export function contrast_color(c: string): string {
   try {
     const color = new Color(c)
