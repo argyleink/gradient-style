@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import Color from 'colorjs.io'
   import {
-    parse_coords, contrast_color,
+    parse_coords, fillMissing, contrast_color,
     contrast_color_with_alpha
   } from '../utils/color.ts'
   import {copyToClipboard} from '../utils/clipboard.ts'
@@ -43,7 +43,7 @@
   })
 
   function setColor(color) {
-    const parsedColor = new Color(color)
+    const parsedColor = fillMissing(new Color(color))
     $colorspace = reverseColorJSspaceID(parsedColor.space.id)
 
     dialog.querySelector('.colorspace').value = $colorspace
@@ -59,9 +59,7 @@
       const [l,c,h] = parsedColor.coords
       $oklchL = (parse_coords(l) * 100).toFixed()
       $oklchC = c.toFixed(2).toString()
-      $oklchH = isNaN(h)
-        ? 0
-        : h.toFixed().toString()
+      $oklchH = h.toFixed().toString()
       $oklchAlpha = parsedColor.alpha * 100
     }
     else if ($colorspace === 'lab') {
@@ -226,9 +224,29 @@
   }
 
   function spaceChange(e) {
-    const current = new Color($picker_value)
+    const current = fillMissing(new Color($picker_value))
     setColor(current.to(getColorJSspaceID(e.target.value)).toGamut())
     $colorspace = e.target.value
+  }
+
+  // While a number field is empty (cleared to type a new value) or half typed ("-"), its
+  // value is ''. That would write `oklch(null% ...)`, which is invalid and blanks the whole
+  // gradient, so the color keeps the last number until there is a new one.
+  let lastNumber = ''
+
+  function rememberNumber({target}) {
+    if (target.type === 'number' && target.value !== '') lastNumber = target.value
+  }
+
+  // capture phase, so this runs before the field's own bind:value listener
+  function holdWhileEmpty(event) {
+    if (event.target.type !== 'number') return
+    if (event.target.value === '') event.stopPropagation()
+    else rememberNumber(event)
+  }
+
+  function refillIfEmpty({target}) {
+    if (target.type === 'number' && target.value === '') target.value = lastNumber
   }
 
   function copyColor() {
@@ -295,7 +313,7 @@ let gamut = $derived(whatsTheGamutDamnit($picker_value))
       </output>
     </div>
 
-    <div class="controls">
+    <div class="controls" oninputcapture={holdWhileEmpty} onfocusin={rememberNumber} onfocusout={refillIfEmpty}>
       {#if $colorspace === 'oklab'}
         <div class="control">
           <span class="control-channel">L</span>
