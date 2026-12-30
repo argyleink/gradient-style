@@ -22,7 +22,7 @@
 		"jsdom": "^26.1.0",
 		"prettier": "^3.10.3",
 		"prettier-plugin-svelte": "^3.5.2",
-		"svelte": "^5.63.0",
+		"svelte": "^5.64.0",
 		"svelte-check": "^4.8.2",
 		"svooltip": "^0.9.0",
 		"typescript": "^5.9.3",
