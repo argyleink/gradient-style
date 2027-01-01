@@ -102,4 +102,20 @@ describe('save as image', () => {
     expect(click).not.toHaveBeenCalled()
     click.mockRestore()
   })
+
+  it('puts an out-of-range side right instead of letting validation block the save', async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    render(ExportImage, props)
+    await open()
+    await fireEvent.change(screen.getByLabelText('Size'), { target: { value: 'custom' } })
+    const width = screen.getByLabelText('Width') as HTMLInputElement
+    await fireEvent.input(width, { target: { value: '5000' } })
+    await fireEvent.change(width)
+    await waitFor(() => expect(status()).toContain('4096 × 900 PNG'))
+    expect(width.value).toBe('4096')
+    // a real click runs the browser's validation, which fireEvent.submit would skip
+    await fireEvent.click(screen.getByText('Save PNG'))
+    expect(click).toHaveBeenCalledOnce()
+    click.mockRestore()
+  })
 })

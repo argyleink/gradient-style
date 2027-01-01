@@ -49,6 +49,7 @@
   async function show() {
     density = window.devicePixelRatio || 1
     wideScreen = window.matchMedia('(color-gamut: p3)').matches
+    result = null
     dialog.showModal()
     wideSupported = await canSaveWide()
     open = dialog.open
@@ -66,6 +67,7 @@
     }
     let stale = false
     busy = true
+    error = ''
     const timer = setTimeout(async () => {
       try {
         const image = await exportImage(options)
@@ -73,7 +75,6 @@
         if (url) URL.revokeObjectURL(url)
         url = URL.createObjectURL(image.blob)
         result = image
-        error = ''
       }
       catch (e) {
         if (stale) return
@@ -134,7 +135,7 @@
   onclose={() => open = false}
 >
   <section>
-    <form onsubmit={save}>
+    <form onsubmit={save} novalidate>
       <h2 id="export-image-title">Save as image</h2>
 
       <div class="picture" aria-busy={busy}>
@@ -159,11 +160,11 @@
         <div class="sizes">
           <div class="side">
             <label for="export-width">Width</label>
-            <input id="export-width" type="number" inputmode="numeric" min="1" max={MAX_SIDE} step="1" required bind:value={customWidth}>
+            <input id="export-width" type="number" inputmode="numeric" min="1" max={MAX_SIDE} step="1" required bind:value={customWidth} onchange={() => customWidth = parseSide(customWidth)}>
           </div>
           <div class="side">
             <label for="export-height">Height</label>
-            <input id="export-height" type="number" inputmode="numeric" min="1" max={MAX_SIDE} step="1" required bind:value={customHeight}>
+            <input id="export-height" type="number" inputmode="numeric" min="1" max={MAX_SIDE} step="1" required bind:value={customHeight} onchange={() => customHeight = parseSide(customHeight)}>
           </div>
         </div>
       {/if}
