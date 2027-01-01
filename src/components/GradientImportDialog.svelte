@@ -143,65 +143,68 @@
     }
   }
 
-  dialog.push-z {
-    --_duration: .5s;
-    background: none;
-    box-shadow: none;
-    padding: 0;
-    overflow: clip;
-    transition:
-      display var(--_duration) allow-discrete,
-      overlay var(--_duration) allow-discrete;
+  /* shared with the Save as image dialog */
+  :global {
+    dialog.push-z {
+      --_duration: .5s;
+      background: none;
+      box-shadow: none;
+      padding: 0;
+      overflow: clip;
+      transition:
+        display var(--_duration) allow-discrete,
+        overlay var(--_duration) allow-discrete;
 
-    &::backdrop {
-      transition: opacity var(--_duration) var(--ease-4);
-      opacity: 0;
-      background-color: light-dark(#0003, #0008);
-      cursor: zoom-out;
-    }
-
-    & > section {
-      > form {
-        display: grid; 
-      gap: var(--size-4);
-        }
-
-      @media (prefers-reduced-motion: reduce) {
-        transition: opacity .7s var(--ease-2);
+      &::backdrop {
+        transition: opacity var(--_duration) var(--ease-4);
         opacity: 0;
+        background-color: light-dark(#0003, #0008);
+        cursor: zoom-out;
       }
-      @media (prefers-reduced-motion: no-preference) {
-        transition: translate .7s var(--ease-elastic-in-out-2) .0s;
-        translate: 0 100%;
-      }
-    }
-
-    &[open] {
-      &, &::backdrop { opacity: 1; }
 
       & > section {
-        opacity: 1;
-        translate: 0;
+        > form {
+          display: grid; 
+        gap: var(--size-4);
+          }
+
+        @media (prefers-reduced-motion: reduce) {
+          transition: opacity .7s var(--ease-2);
+          opacity: 0;
+        }
         @media (prefers-reduced-motion: no-preference) {
-          transition-delay: var(--_duration);
-          transition-timing-function: var(--ease-spring-2);
+          transition: translate .7s var(--ease-elastic-in-out-2) .0s;
+          translate: 0 100%;
         }
       }
-    }
 
-    @starting-style {
-      &[open], &[open]::backdrop { opacity: 0; }
-      &[open] > section { opacity: 0; translate: 0 100%; }
-    }
+      &[open] {
+        &, &::backdrop { opacity: 1; }
 
-    section {
-      inline-size: min(var(--size-content-2), 80vw);
-      aspect-ratio: var(--ratio-landscape);
-      border-radius: var(--radius-3);
-      background: light-dark(white, var(--surface-2));
-      padding: var(--size-5);
+        & > section {
+          opacity: 1;
+          translate: 0;
+          @media (prefers-reduced-motion: no-preference) {
+            transition-delay: var(--_duration);
+            transition-timing-function: var(--ease-spring-2);
+          }
+        }
+      }
 
-      @media (orientation: portrait) { aspect-ratio: var(--ratio-portrait); }
+      @starting-style {
+        &[open], &[open]::backdrop { opacity: 0; }
+        &[open] > section { opacity: 0; translate: 0 100%; }
+      }
+
+      section {
+        inline-size: min(var(--size-content-2), 80vw);
+        aspect-ratio: var(--ratio-landscape);
+        border-radius: var(--radius-3);
+        background: light-dark(white, var(--surface-2));
+        padding: var(--size-5);
+
+        @media (orientation: portrait) { aspect-ratio: var(--ratio-portrait); }
+      }
     }
   }
 

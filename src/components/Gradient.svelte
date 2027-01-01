@@ -40,6 +40,7 @@
 import Prism from './PrismJS.svelte'
 import GradientImportDialog from './GradientImportDialog.svelte'
   import UndoRedo from './UndoRedo.svelte'
+  import ExportImage from './ExportImage.svelte'
   import { initHistory } from '../store/history.ts'
 
   import Hint from './Hint.svelte'
@@ -595,6 +596,14 @@ let user_gradient = $derived(gensyntax[$gradient_type](
     <section class="controls">
       <div class="menu-bar">
         <UndoRedo />
+        <ExportImage
+          background={user_layers_joined || user_gradient}
+          fallback={classic_layers_joined || classic_gradient}
+          grain={$gradient_grain}
+          hdr={preview_hd}
+          boxWidth={box_width}
+          boxHeight={box_height}
+        />
         <button class="global-actions">
           <select tabindex="-1" use:actionMenu onchange={globalAction}>
             <option disabled selected>Global Actions</option>
